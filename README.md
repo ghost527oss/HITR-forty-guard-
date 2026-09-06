@@ -8,7 +8,7 @@ orient buildings to cool homes, protect vulnerable people, and keep farmland pro
 FortyGuard's hyperlocal Temperature API.
 
 ## Principles
-- Plan **interventions on existing cities** — and a full **masterplan** when you ask for one.
+- Plan **interventions on existing cities** 
 - Heat is one of several **livability** factors (accessibility, equity, productivity).
 - The program does the real analysis; the AI composes, compares and explains it — it never invents a
   number, a coordinate, or a physical claim.
