@@ -9,12 +9,6 @@ import { ALL_COOLING_DESIGNS } from '../data/designs';
 import { CoolingDesign, CostLevel, Difficulty } from '../types';
 import {
   ThermometerSnowflake,
-  Layers,
-  Sparkles,
-  ArrowUpRight,
-  TrendingDown,
-  Wrench,
-  DollarSign,
 } from 'lucide-react';
 
 interface MatrixViewProps {

@@ -60,6 +60,7 @@ def assert_has(payload: dict, name: str, optional: set[str] | None = None) -> No
 
 # ── Heat ─────────────────────────────────────────────────────────────────────
 
+
 def test_heat_point_matches_HeatReading(client, coords):
     lat, lng = coords
     r = client.get(f"/api/heat/point?lat={lat}&lng={lng}")
@@ -85,6 +86,7 @@ def test_heat_grid_uses_points_not_cells(client, coords):
 
 
 # ── Analysis ─────────────────────────────────────────────────────────────────
+
 
 def test_spot_matches_SpotAnalysis(client, coords):
     lat, lng = coords
@@ -137,6 +139,7 @@ def test_train_matches_TrainingResult(client):
 
 # ── Planner ──────────────────────────────────────────────────────────────────
 
+
 @pytest.mark.parametrize("level", [0, 1, 2, 3, 4])
 def test_plan_matches_Plan_at_every_level(client, level):
     """Regression: levels 0 and 4 returned 422 while the UI offered them."""
@@ -151,6 +154,7 @@ def test_plan_matches_Plan_at_every_level(client, level):
 
 
 # ── AI ───────────────────────────────────────────────────────────────────────
+
 
 def test_ask_matches_AssistantReply(client):
     r = client.post("/api/ai/ask", json={"question": "what is a heat wave"})
@@ -167,13 +171,20 @@ def test_ai_status_matches_KnowledgeStats(client):
     # were kept for back-compat with the legacy AiPanel, while the live endpoint
     # nests them under `.knowledge`. So the top level is only required to carry
     # the status fields; the counts are asserted on the nested object below.
-    assert_has(body, "KnowledgeStats", optional={
-        "cities", "health_conditions", "emergency_contacts",
-        "encyclopedia", "buildings", "source",
-    })
+    assert_has(
+        body,
+        "KnowledgeStats",
+        optional={
+            "cities",
+            "health_conditions",
+            "emergency_contacts",
+            "encyclopedia",
+            "buildings",
+            "source",
+        },
+    )
 
     inner = body["knowledge"]
-    for field in ("cities", "health_conditions", "emergency_contacts",
-                  "encyclopedia", "buildings", "source"):
+    for field in ("cities", "health_conditions", "emergency_contacts", "encyclopedia", "buildings", "source"):
         assert field in inner, f"knowledge.{field} missing"
     assert inner["source"] in ("seed", "supabase")

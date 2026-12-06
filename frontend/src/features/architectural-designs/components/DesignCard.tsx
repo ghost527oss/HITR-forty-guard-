@@ -9,13 +9,11 @@ import { CoolingDesign } from '../types';
 import {
   ThermometerSnowflake,
   Wrench,
-  DollarSign,
   Compass,
   Check,
   Plus,
   GitCompare,
   ArrowUpRight,
-  Sparkles,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -55,7 +53,7 @@ export const DesignCard: React.FC<DesignCardProps> = ({
   };
 
   // Helper for difficulty badge
-  const getDifficultyBadge = (difficulty: string) => {
+  const _getDifficultyBadge = (difficulty: string) => {
     switch (difficulty) {
       case 'Easy':
         return 'text-emerald-400 bg-emerald-950/40 border-emerald-800/40';

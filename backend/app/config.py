@@ -1,4 +1,5 @@
 """Application configuration, loaded from environment / .env."""
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 

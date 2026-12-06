@@ -483,12 +483,12 @@ function renderHeatTiles(map: maplibregl.Map, cells: HeatCell[]) {
   // Clean up any old 3D layers that caused distorted cube/mesh artifacts
   for (const layerId of ["heat-3d-buildings", "tree-3d-canopy", "3d-trees"]) {
     if (map.getLayer(layerId)) {
-      try { map.removeLayer(layerId); } catch {}
+      try { map.removeLayer(layerId); } catch { /* layer may already be removed */ }
     }
   }
   for (const sourceId of ["3d-trees"]) {
     if (map.getSource(sourceId)) {
-      try { map.removeSource(sourceId); } catch {}
+      try { map.removeSource(sourceId); } catch { /* layer may already be removed */ }
     }
   }
 }

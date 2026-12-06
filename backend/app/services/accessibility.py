@@ -5,6 +5,7 @@ For a given lat/lng, find nearby hospitals, schools, markets, transit stops,
 and other points of interest from OpenStreetMap. This feeds the planner
 and the frontend overlay.
 """
+
 from __future__ import annotations
 
 import httpx
@@ -67,13 +68,15 @@ def find_nearby(lat: float, lng: float, radius: int = 500) -> list[dict]:
         if key in seen:
             continue
         seen.add(key)
-        pois.append({
-            "name": name,
-            "category": cat,
-            "lat": lat_pt,
-            "lng": lng_pt,
-            "tags": tags,
-        })
+        pois.append(
+            {
+                "name": name,
+                "category": cat,
+                "lat": lat_pt,
+                "lng": lng_pt,
+                "tags": tags,
+            }
+        )
 
     return pois
 
@@ -96,6 +99,7 @@ def _categorize(tags: dict) -> str | None:
 def _fallback_pois(lat: float, lng: float, radius: int) -> list[dict]:
     """Mock POIs when OSM is unreachable (for offline demo)."""
     import math
+
     seed = math.sin(lat * 12.9898 + lng * 78.233) * 43758.5453
     seed = seed - math.floor(seed)
 
@@ -112,10 +116,12 @@ def _fallback_pois(lat: float, lng: float, radius: int) -> list[dict]:
     for i in range(min(count, len(candidates))):
         angle = seed * 6.283 + i * 1.5
         dist = (seed * 0.7 + 0.1) * radius * 0.001
-        pois.append({
-            "name": candidates[i]["name"],
-            "category": candidates[i]["category"],
-            "lat": lat + dist * math.cos(angle),
-            "lng": lng + dist * math.sin(angle),
-        })
+        pois.append(
+            {
+                "name": candidates[i]["name"],
+                "category": candidates[i]["category"],
+                "lat": lat + dist * math.cos(angle),
+                "lng": lng + dist * math.sin(angle),
+            }
+        )
     return pois

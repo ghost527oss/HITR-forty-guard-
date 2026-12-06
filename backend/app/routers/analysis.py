@@ -8,15 +8,16 @@ This router exposes the pattern-recognition vision:
 - /train      (POST) — pattern trainer (heuristic weight tuning)
 - /model      (GET)  — current trainer model weights
 """
+
 from fastapi import APIRouter, Query
 
 from ..config import settings
 from ..services import landuse
-from ..services.heat_provider import MockHeatProvider, build_provider
-from ..services.planner import analyze_pattern
-from ..services.heat_surface import compute_surface
 from ..services.city_simulation import analyze_city_3d
-from ..services.trainer import trainer, HEURISTIC_MODEL
+from ..services.heat_provider import MockHeatProvider, build_provider
+from ..services.heat_surface import compute_surface
+from ..services.planner import analyze_pattern
+from ..services.trainer import HEURISTIC_MODEL, trainer
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 

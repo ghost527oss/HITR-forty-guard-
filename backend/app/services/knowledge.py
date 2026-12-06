@@ -7,9 +7,11 @@ seed data so the app works offline / in the demo.
 
 The assistant never invents answers — it calls these and explains the rows.
 """
+
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from ..config import settings
 from ..data import seed
@@ -17,6 +19,7 @@ from ..data import seed
 # ---------------------------------------------------------------------------
 # Generic helpers
 # ---------------------------------------------------------------------------
+
 
 def _tokens(text: str) -> list[str]:
     """Lowercase significant words from a query."""
@@ -29,7 +32,7 @@ def _tok_similar(a: str, b: str) -> bool:
     if a == b:
         return True
     n = 0
-    for x, y in zip(a, b):
+    for x, y in zip(a, b, strict=False):
         if x == y:
             n += 1
         else:
@@ -64,7 +67,7 @@ def _match(text: str, *fields: str) -> bool:
 # Supabase client + table reader (reads live DB when available)
 # ---------------------------------------------------------------------------
 
-_client = None
+_client: Any = None
 
 
 def _supabase():
@@ -80,6 +83,7 @@ def _supabase():
         return None
     try:
         from supabase import create_client
+
         _client = create_client(settings.supabase_url, settings.supabase_publishable_key)
         return _client
     except Exception:
@@ -127,14 +131,11 @@ def _field(entry: dict, name: str, default="") -> str:
 # Lookup functions (the "tools" the assistant uses)
 # ---------------------------------------------------------------------------
 
+
 def get_health_condition(query: str) -> list[dict]:
     """Find health conditions matching a query (name/slug/symptom)."""
     rows = _rows("health_conditions", seed.HEALTH_CONDITIONS)
-    hits = [
-        h for h in rows
-        if _match(query, _field(h, "name"), _field(h, "slug"),
-                  *_field(h, "symptoms", ""))
-    ]
+    hits = [h for h in rows if _match(query, _field(h, "name"), _field(h, "slug"), *_field(h, "symptoms", ""))]
     return hits  # audit #11 fix: return empty list on miss (caller decides what to do)
 
 
@@ -155,10 +156,7 @@ def get_emergency_contacts(city: str | None = None) -> list[dict]:
     if not city:
         return list(rows)
     c = city.lower()
-    matched = [
-        e for e in rows
-        if c in _field(e, "city", "").lower() or c in _field(e, "label", "").lower()
-    ]
+    matched = [e for e in rows if c in _field(e, "city", "").lower() or c in _field(e, "label", "").lower()]
     # National numbers (no city attached) always apply alongside city matches.
     national = [e for e in rows if not _field(e, "city", "")]
     return matched + national
@@ -184,9 +182,15 @@ def search_encyclopedia(query: str) -> list[dict]:
     """Search encyclopedia entries by title/category/tags/content, best match first."""
     rows = _rows("encyclopedia", seed.ENCYCLOPEDIA)
     hits = [
-        e for e in rows
-        if _match(query, _field(e, "title"), _field(e, "category"),
-                  _field(e, "plain_language"), *(_field(e, "tags", "") or ""))
+        e
+        for e in rows
+        if _match(
+            query,
+            _field(e, "title"),
+            _field(e, "category"),
+            _field(e, "plain_language"),
+            *(_field(e, "tags", "") or ""),
+        )
     ]
     hits.sort(key=lambda e: _relevance(query, e), reverse=True)
     return hits
@@ -198,24 +202,27 @@ def get_building_designs(query: str = "") -> list[dict]:
     if not query:
         return rows
     return [
-        b for b in rows
-        if _match(query, _field(b, "name"), _field(b, "climate_suitability"),
-                  _field(b, "cost_bucket"), *(_field(b, "tags", "") or ""))
+        b
+        for b in rows
+        if _match(
+            query,
+            _field(b, "name"),
+            _field(b, "climate_suitability"),
+            _field(b, "cost_bucket"),
+            *(_field(b, "tags", "") or ""),
+        )
     ]
 
 
 def list_categories() -> list[dict]:
     """Return a browsable index of the knowledge base (for a systematic UI)."""
     rows = _rows("encyclopedia", seed.ENCYCLOPEDIA)
-    cats = {}
+    cats: dict[str, dict] = {}
     for e in rows:
         cat = _field(e, "category", "other")
         cats.setdefault(cat, {"label": cat, "count": 0})
         cats[cat]["count"] += 1
-    return [
-        {"category": k, "count": v["count"], "label": v["label"]}
-        for k, v in sorted(cats.items())
-    ]
+    return [{"category": k, "count": v["count"], "label": v["label"]} for k, v in sorted(cats.items())]
 
 
 def knowledge_stats() -> dict:

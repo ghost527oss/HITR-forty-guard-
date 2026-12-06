@@ -11,13 +11,8 @@ import {
   SlidersHorizontal,
   ThermometerSnowflake,
   DollarSign,
-  Layers,
   Sparkles,
-  CheckCircle2,
   Bookmark,
-  ArrowRight,
-  Printer,
-  Share2,
   Trash2,
 } from 'lucide-react';
 

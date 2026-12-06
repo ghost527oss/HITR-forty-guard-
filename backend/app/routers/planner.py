@@ -1,4 +1,5 @@
 """Intervention planner endpoints (Layer 3 — ranked plan with change level)."""
+
 from fastapi import APIRouter, Query
 
 from ..services.planner import build_plan

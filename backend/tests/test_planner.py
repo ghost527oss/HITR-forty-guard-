@@ -5,13 +5,13 @@ a small change. These tests hold that line.
 """
 
 import pytest
-
 from app.services.planner import _LEVEL_SCALE, _candidates_for, build_plan
 
 LA = (34.0522, -118.2437)
 
 
 # ── All five levels work ─────────────────────────────────────────────────────
+
 
 @pytest.mark.parametrize("level", [0, 1, 2, 3, 4])
 def test_every_level_returns_200(client, level):
@@ -26,6 +26,7 @@ def test_level_out_of_range_still_rejected(client):
 
 
 # ── Level 0 = observe, genuinely nothing ─────────────────────────────────────
+
 
 def test_level_zero_produces_no_interventions():
     plan = build_plan(*LA, change_level=0)
@@ -69,6 +70,7 @@ def test_level_four_declares_it_changes_the_city():
 
 # ── The scale block ──────────────────────────────────────────────────────────
 
+
 def test_every_level_has_a_scale_block(client):
     for level in range(5):
         body = client.get(f"/api/planner/plan?lat={LA[0]}&lng={LA[1]}&change_level={level}").json()
@@ -91,6 +93,7 @@ def test_intervention_counts_are_monotonic_across_levels():
 
 
 # ── A plan explains itself ───────────────────────────────────────────────────
+
 
 def test_plan_carries_pattern_and_severity(client):
     """Without this the user sees a ranked list with no story behind it."""

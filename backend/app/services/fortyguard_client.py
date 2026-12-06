@@ -75,8 +75,9 @@ from __future__ import annotations
 
 import math
 import time
-from datetime import datetime, timedelta, timezone
-from typing import Any, Iterable, Sequence
+from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import httpx
 
@@ -106,8 +107,16 @@ US_BBOX = {"west": -179.15, "south": 18.91, "east": -66.0, "north": 71.44}
 
 # Candidate property keys for a tile's temperature in map_data. See assumption A.
 _TEMPERATURE_KEYS = (
-    "temperature", "Temperature", "temp", "temp_c", "temperature_c",
-    "temperature_celsius", "value", "tcm", "avg_temperature", "mean",
+    "temperature",
+    "Temperature",
+    "temp",
+    "temp_c",
+    "temperature_c",
+    "temperature_celsius",
+    "value",
+    "tcm",
+    "avg_temperature",
+    "mean",
 )
 
 _LEGACY_NULL_SENTINEL = -999
@@ -187,9 +196,7 @@ def bbox_polygon(west: float, south: float, east: float, north: float) -> dict:
     ]
     return {
         "type": "FeatureCollection",
-        "features": [
-            {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [ring]}}
-        ],
+        "features": [{"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [ring]}}],
     }
 
 
@@ -210,9 +217,7 @@ def polygon_area_m2(polygon_aoi: dict) -> float:
     for i in range(len(ring) - 1):
         lng1, lat1 = float(ring[i][0]), float(ring[i][1])
         lng2, lat2 = float(ring[i + 1][0]), float(ring[i + 1][1])
-        total += math.radians(lng2 - lng1) * (
-            2 + math.sin(math.radians(lat1)) + math.sin(math.radians(lat2))
-        )
+        total += math.radians(lng2 - lng1) * (2 + math.sin(math.radians(lat1)) + math.sin(math.radians(lat2)))
     return abs(total * EARTH_RADIUS_M * EARTH_RADIUS_M / 2.0)
 
 
@@ -261,6 +266,7 @@ class FortyGuardClient:
         owns_client = client is None
         if owns_client:
             client = httpx.Client(timeout=self.timeout)
+        assert client is not None
         try:
             resp = client.request(method, f"{self.base_url}{path}", headers=self._headers, **kwargs)
         except httpx.HTTPError as exc:
@@ -297,29 +303,20 @@ class FortyGuardClient:
     @staticmethod
     def _validate_date(start_date: str) -> None:
         try:
-            day = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            day = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=UTC)
         except (TypeError, ValueError) as exc:
-            raise FortyGuardRequestError(
-                f"start_date must be YYYY-MM-DD, got {start_date!r}"
-            ) from exc
+            raise FortyGuardRequestError(f"start_date must be YYYY-MM-DD, got {start_date!r}") from exc
         if day.date() < datetime.strptime(EARLIEST_DATE, "%Y-%m-%d").date():
             raise FortyGuardRequestError(f"start_date must be {EARLIEST_DATE} or later")
-        if day > datetime.now(timezone.utc) + timedelta(hours=MAX_FORECAST_HOURS):
-            raise FortyGuardRequestError(
-                f"start_date cannot be more than {MAX_FORECAST_HOURS}h in the future"
-            )
+        if day > datetime.now(UTC) + timedelta(hours=MAX_FORECAST_HOURS):
+            raise FortyGuardRequestError(f"start_date cannot be more than {MAX_FORECAST_HOURS}h in the future")
 
     def _validate_aoi(self, polygon_aoi: dict) -> None:
         bbox = ring_bbox(polygon_aoi)
         if bbox is None:
-            raise FortyGuardRequestError(
-                "polygon_aoi must be a FeatureCollection whose geometry is a Polygon"
-            )
+            raise FortyGuardRequestError("polygon_aoi must be a FeatureCollection whose geometry is a Polygon")
         west, south, east, north = bbox
-        if not (
-            US_BBOX["west"] <= west <= US_BBOX["east"]
-            and US_BBOX["south"] <= south <= US_BBOX["north"]
-        ):
+        if not (US_BBOX["west"] <= west <= US_BBOX["east"] and US_BBOX["south"] <= south <= US_BBOX["north"]):
             raise FortyGuardAreaError(
                 "The current FortyGuard release only covers the United States. "
                 f"Got bbox ({west}, {south}, {east}, {north})."
@@ -327,16 +324,12 @@ class FortyGuardClient:
         cap = PLAN_MAX_AREA_MI2.get(self.plan, PLAN_MAX_AREA_MI2["basic"])
         area_mi2 = polygon_area_m2(polygon_aoi) / M2_PER_MI2
         if area_mi2 > cap:
-            raise FortyGuardAreaError(
-                f"AOI is {area_mi2:.2f} mi²; the '{self.plan}' plan caps heatmaps at {cap} mi²."
-            )
+            raise FortyGuardAreaError(f"AOI is {area_mi2:.2f} mi²; the '{self.plan}' plan caps heatmaps at {cap} mi².")
 
     @staticmethod
     def _validate_granularity(granularity: int) -> None:
         if granularity not in VALID_GRANULARITY:
-            raise FortyGuardRequestError(
-                f"granularity must be one of {VALID_GRANULARITY}, got {granularity!r}"
-            )
+            raise FortyGuardRequestError(f"granularity must be one of {VALID_GRANULARITY}, got {granularity!r}")
 
     # ── Submit endpoints ─────────────────────────────────────────────────────
 
@@ -449,9 +442,7 @@ class FortyGuardClient:
         try:
             return body["data"]["activity_id"]
         except (KeyError, TypeError) as exc:
-            raise FortyGuardServerError(
-                f"{path} returned no activity_id: {str(body)[:300]}"
-            ) from exc
+            raise FortyGuardServerError(f"{path} returned no activity_id: {str(body)[:300]}") from exc
 
     # ── Polling ──────────────────────────────────────────────────────────────
 
@@ -486,14 +477,10 @@ class FortyGuardClient:
             if lowered in ("completed", "succeeded"):
                 result = data.get("result")
                 if result is None:
-                    raise FortyGuardServerError(
-                        f"Activity {activity_id} completed without a result payload."
-                    )
+                    raise FortyGuardServerError(f"Activity {activity_id} completed without a result payload.")
                 return result
             if lowered in ("failed", "error"):
-                raise FortyGuardTaskFailedError(
-                    f"Activity {activity_id} failed. Failed tasks are not billed."
-                )
+                raise FortyGuardTaskFailedError(f"Activity {activity_id} failed. Failed tasks are not billed.")
             # "Processing" (and a normalised 404) — keep polling.
             sleep(poll_interval_s)
 
@@ -517,16 +504,18 @@ class FortyGuardClient:
         **kwargs,
     ) -> HeatmapResult:
         activity_id = self.submit_heatmap(
-            polygon_aoi, start_date, granularity=granularity,
-            analytic_type=analytic_type, **kwargs,
+            polygon_aoi,
+            start_date,
+            granularity=granularity,
+            analytic_type=analytic_type,
+            **kwargs,
         )
         result = self.wait_for_result(activity_id, timeout_s=timeout_s, sleep=sleep)
-        return HeatmapResult.from_payload(
-            result, activity_id=activity_id, analytic_type=analytic_type
-        )
+        return HeatmapResult.from_payload(result, activity_id=activity_id, analytic_type=analytic_type)
 
 
 # ── Result parsing ───────────────────────────────────────────────────────────
+
 
 def _clean_number(value: Any) -> float | None:
     """Normalise a parameter value. null stays None; legacy -999 becomes None.
@@ -619,12 +608,12 @@ class HeatmapResult:
         self.map_data = map_data
 
     @classmethod
-    def from_payload(cls, result: dict, activity_id: str, analytic_type: str) -> "HeatmapResult":
+    def from_payload(cls, result: dict, activity_id: str, analytic_type: str) -> HeatmapResult:
         map_data = result.get("map_data") or {}
         stats_data = result.get("stats_data") or {}
         tiles: list[dict] = []
 
-        for feature in (map_data.get("features") or []):
+        for feature in map_data.get("features") or []:
             geometry = feature.get("geometry") or {}
             coords = geometry.get("coordinates")
             if not coords:

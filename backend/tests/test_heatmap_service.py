@@ -52,13 +52,12 @@ from __future__ import annotations
 import time
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app.config import settings
 from app.main import app
 from app.routers import fortyguard as fg_router
 from app.services import heatmap_service as hs
 from app.services.fortyguard_client import FortyGuardAuthError
+from fastapi.testclient import TestClient
 
 BBOX = (-122.42, 37.77, -122.41, 37.78)  # west, south, east, north
 DAY = "2026-08-28"
@@ -71,11 +70,18 @@ def _tile(value, lat=37.775, lng=-122.415, **props):
     return {
         "type": "Feature",
         "properties": properties,
-        "geometry": {"type": "Polygon", "coordinates": [[
-            [lng - 0.001, lat - 0.001], [lng + 0.001, lat - 0.001],
-            [lng + 0.001, lat + 0.001], [lng - 0.001, lat + 0.001],
-            [lng - 0.001, lat - 0.001],
-        ]]},
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+                [
+                    [lng - 0.001, lat - 0.001],
+                    [lng + 0.001, lat - 0.001],
+                    [lng + 0.001, lat + 0.001],
+                    [lng - 0.001, lat + 0.001],
+                    [lng - 0.001, lat - 0.001],
+                ]
+            ],
+        },
     }
 
 
@@ -102,6 +108,7 @@ def make_service(monkeypatch, **kwargs) -> hs.HeatmapService:
 
 # ── Conversion ───────────────────────────────────────────────────────────────
 
+
 def test_celsius_to_fahrenheit_conversion():
     assert hs.c_to_f(0) == 32.0
     assert hs.c_to_f(100) == 212.0
@@ -109,6 +116,7 @@ def test_celsius_to_fahrenheit_conversion():
 
 
 # ── Cache key ────────────────────────────────────────────────────────────────
+
 
 def test_cache_key_is_stable_for_a_one_metre_pan():
     """R2: a sub-granularity pan must not cause a cache miss."""
@@ -130,6 +138,7 @@ def test_cache_key_quantises_coordinates():
 
 # ── Availability ─────────────────────────────────────────────────────────────
 
+
 def test_service_is_unavailable_without_an_api_key(monkeypatch):
     monkeypatch.setattr(settings, "fortyguard_api_key", "")
     assert hs.HeatmapService(client=FakeClient()).available is False
@@ -140,6 +149,7 @@ def test_service_is_available_with_an_api_key(monkeypatch):
 
 
 # ── Submit ───────────────────────────────────────────────────────────────────
+
 
 def test_submit_returns_the_activity_id(monkeypatch):
     svc = make_service(monkeypatch, activity_id="f52d2453")
@@ -187,11 +197,18 @@ def test_submit_passes_granularity_through(monkeypatch):
 
 # ── Poll ─────────────────────────────────────────────────────────────────────
 
+
 def _ready(value=31.0, activity_id="act-1", **props):
-    return {"data": {"activity_id": activity_id, "status": "Completed", "result": {
-        "map_data": {"type": "FeatureCollection", "features": [_tile(value, **props)]},
-        "stats_data": {},
-    }}}
+    return {
+        "data": {
+            "activity_id": activity_id,
+            "status": "Completed",
+            "result": {
+                "map_data": {"type": "FeatureCollection", "features": [_tile(value, **props)]},
+                "stats_data": {},
+            },
+        }
+    }
 
 
 def test_poll_processing_returns_processing(monkeypatch):
@@ -256,6 +273,7 @@ def test_poll_reports_tile_property_keys_so_the_real_field_name_can_be_learned(m
 
 # ── Self-check ───────────────────────────────────────────────────────────────
 
+
 # R5
 def test_selfcheck_never_echoes_the_api_key(monkeypatch):
     secret = "super-secret-key-abcdef123456"
@@ -296,6 +314,7 @@ def test_selfcheck_skips_the_live_call_by_default(monkeypatch):
 
 # ── Router ───────────────────────────────────────────────────────────────────
 
+
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(settings, "fortyguard_api_key", "test-key-000")
@@ -311,8 +330,7 @@ def client_no_key(monkeypatch):
 
 
 def test_area_answers_202_with_a_poll_url(client):
-    r = client.get("/api/heat/area", params={
-        "west": -122.42, "south": 37.77, "east": -122.41, "north": 37.78})
+    r = client.get("/api/heat/area", params={"west": -122.42, "south": 37.77, "east": -122.41, "north": 37.78})
     assert r.status_code == 202
     body = r.json()
     assert body["activity_id"] == "act-1"
@@ -320,22 +338,18 @@ def test_area_answers_202_with_a_poll_url(client):
 
 
 def test_area_answers_503_when_no_key_is_configured(client_no_key):
-    r = client_no_key.get("/api/heat/area", params={
-        "west": -122.42, "south": 37.77, "east": -122.41, "north": 37.78})
+    r = client_no_key.get("/api/heat/area", params={"west": -122.42, "south": 37.77, "east": -122.41, "north": 37.78})
     assert r.status_code == 503
     assert "FORTYGUARD_API_KEY" in r.json()["detail"]
 
 
 def test_area_rejects_out_of_range_coordinates(client):
-    r = client.get("/api/heat/area", params={
-        "west": -999, "south": 37.77, "east": -122.41, "north": 37.78})
+    r = client.get("/api/heat/area", params={"west": -999, "south": 37.77, "east": -122.41, "north": 37.78})
     assert r.status_code == 422
 
 
 def test_job_returns_the_parsed_result(client, monkeypatch):
-    monkeypatch.setattr(
-        fg_router, "_service",
-        hs.HeatmapService(client=FakeClient(status=_ready(31.0))))
+    monkeypatch.setattr(fg_router, "_service", hs.HeatmapService(client=FakeClient(status=_ready(31.0))))
     r = client.get("/api/heat/job/act-1")
     assert r.status_code == 200
     assert r.json()["status"] == "ready"
@@ -344,8 +358,8 @@ def test_job_returns_the_parsed_result(client, monkeypatch):
 
 def test_job_returns_502_when_the_vendor_failed_the_task(client, monkeypatch):
     monkeypatch.setattr(
-        fg_router, "_service",
-        hs.HeatmapService(client=FakeClient(status={"data": {"status": "Failed"}})))
+        fg_router, "_service", hs.HeatmapService(client=FakeClient(status={"data": {"status": "Failed"}}))
+    )
     r = client.get("/api/heat/job/act-1")
     assert r.status_code == 502
     assert r.json()["status"] == "failed"
@@ -375,8 +389,7 @@ def test_selfcheck_endpoint_does_not_echo_the_key(client):
 def test_the_new_routes_are_registered(client):
     """Asserted over HTTP rather than by introspecting app.routes, which is an
     implementation detail — reaching them is what actually matters."""
-    area = client.get("/api/heat/area", params={
-        "west": -122.42, "south": 37.77, "east": -122.41, "north": 37.78})
+    area = client.get("/api/heat/area", params={"west": -122.42, "south": 37.77, "east": -122.41, "north": 37.78})
     assert area.status_code == 202, area.text
     assert client.get("/api/heat/job/act-1").status_code == 200
     assert client.get("/api/fortyguard/selfcheck").status_code == 200

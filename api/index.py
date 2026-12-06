@@ -14,6 +14,7 @@ Secrets (FORTYGUARD_API_KEY, …) come from Vercel Environment Variables —
 see docs/secrets.md. Local dev is unaffected: `npm run dev` still proxies /api
 to a local uvicorn process.
 """
+
 import os
 import sys
 
@@ -28,4 +29,4 @@ try:  # pragma: no cover — fallback adapter for non-ASGI runtimes
 
     handler = Mangum(app)
 except Exception:  # mangum not installed / not needed
-    handler = None
+    handler = None  # type: ignore[assignment]

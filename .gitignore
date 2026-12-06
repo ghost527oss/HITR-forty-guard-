@@ -38,3 +38,9 @@ data/generated/
 
 # TypeScript build info
 *.tsbuildinfo
+
+# Coverage
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/

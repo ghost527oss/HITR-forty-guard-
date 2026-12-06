@@ -17,7 +17,7 @@ which is exactly what happens on Vercel.
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -48,7 +48,7 @@ def get_service() -> HeatmapService:
 
 
 def _today() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return datetime.now(UTC).strftime("%Y-%m-%d")
 
 
 def _translate(exc: Exception) -> HTTPException:
@@ -82,8 +82,7 @@ def heat_area(
     north: float = Query(..., ge=-90, le=90),
     granularity: int = Query(80),
     date: str | None = Query(None, description="YYYY-MM-DD, defaults to today UTC"),
-    wait_s: float = Query(0, ge=0, le=25,
-                          description="Poll inline for up to this long. 0 returns immediately."),
+    wait_s: float = Query(0, ge=0, le=25, description="Poll inline for up to this long. 0 returns immediately."),
 ):
     """Start (or reuse) a heatmap task for a bounding box.
 
@@ -94,13 +93,14 @@ def heat_area(
     if not service.available:
         raise HTTPException(
             status_code=503,
-            detail=("FORTYGUARD_API_KEY is not set, so no real heatmap is available. "
-                    "Use /api/heat/grid, which serves the mock provider."),
+            detail=(
+                "FORTYGUARD_API_KEY is not set, so no real heatmap is available. "
+                "Use /api/heat/grid, which serves the mock provider."
+            ),
         )
 
     try:
-        activity_id = service.submit(west, south, east, north,
-                                     date or _today(), granularity=granularity)
+        activity_id = service.submit(west, south, east, north, date or _today(), granularity=granularity)
     except Exception as exc:
         raise _translate(exc) from exc
 
@@ -116,18 +116,24 @@ def heat_area(
             if result["status"] == "failed":
                 return JSONResponse(status_code=502, content=result)
             time.sleep(2)
-        return JSONResponse(status_code=202, content={
+        return JSONResponse(
+            status_code=202,
+            content={
+                "status": "processing",
+                "activity_id": activity_id,
+                "poll_url": f"/api/heat/job/{activity_id}",
+                "note": "Inline wait expired — keep polling.",
+            },
+        )
+
+    return JSONResponse(
+        status_code=202,
+        content={
             "status": "processing",
             "activity_id": activity_id,
             "poll_url": f"/api/heat/job/{activity_id}",
-            "note": "Inline wait expired — keep polling.",
-        })
-
-    return JSONResponse(status_code=202, content={
-        "status": "processing",
-        "activity_id": activity_id,
-        "poll_url": f"/api/heat/job/{activity_id}",
-    })
+        },
+    )
 
 
 @heat_router.get("/job/{activity_id}")

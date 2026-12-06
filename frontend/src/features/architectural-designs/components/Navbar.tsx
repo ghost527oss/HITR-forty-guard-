@@ -15,7 +15,6 @@ import {
   ThermometerSnowflake,
   Menu,
   X,
-  Flame,
 } from 'lucide-react';
 
 interface NavbarProps {
