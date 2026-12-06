@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * HITR - 100 House Cooling Architectural Designs
  * High-Craftsmanship Architectural Design Card
@@ -52,21 +51,6 @@ export const DesignCard: React.FC<DesignCardProps> = ({
     }
   };
 
-  // Helper for difficulty badge
-  const _getDifficultyBadge = (difficulty: string) => {
-    switch (difficulty) {
-      case 'Easy':
-        return 'text-emerald-400 bg-emerald-950/40 border-emerald-800/40';
-      case 'Moderate':
-        return 'text-amber-400 bg-amber-950/40 border-amber-800/40';
-      case 'Difficult':
-        return 'text-orange-400 bg-orange-950/40 border-orange-800/40';
-      case 'Extremely Difficult':
-        return 'text-rose-400 bg-rose-950/40 border-rose-800/40';
-      default:
-        return 'text-slate-500 dark:text-slate-400 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700';
-    }
-  };
 
   return (
     <div

@@ -46,6 +46,16 @@ export interface WeatherNow {
   days: WeatherDay[];
 }
 
+interface OpenMeteoResponse {
+  daily?: { time?: string[]; temperature_2m_max?: number[]; temperature_2m_min?: number[] };
+  current?: {
+    temperature_2m?: number;
+    wind_speed_10m?: number;
+    wind_direction_10m?: number;
+    relative_humidity_2m?: number;
+  };
+}
+
 export async function getWeatherNow(lat: number, lng: number): Promise<WeatherNow> {
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
@@ -53,7 +63,7 @@ export async function getWeatherNow(lat: number, lng: number): Promise<WeatherNo
     `&daily=temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`open-meteo ${res.status}`);
-  const j = (await res.json()) as any;
+  const j = (await res.json()) as OpenMeteoResponse;
   const times: string[] = j.daily?.time ?? [];
   return {
     temp_c: j.current?.temperature_2m ?? 0,

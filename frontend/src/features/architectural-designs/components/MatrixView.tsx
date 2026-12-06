@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * HITR - 100 House Cooling Architectural Designs
  * Interactive Cost vs. Effort vs. Thermal Impact Matrix Explorer

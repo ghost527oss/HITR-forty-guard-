@@ -1,10 +1,9 @@
-// @ts-nocheck
 /**
  * HITR - 100 House Cooling Architectural Designs
  * Main Application Shell & Master Controller
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { ALL_COOLING_DESIGNS, getQuickStats } from './data/designs';
 import { CATEGORIES } from './data/categories';
 import { CoolingDesign, FilterState } from './types';

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * HITR - 100 House Cooling Architectural Designs
  * Saved Strategy Plan Drawer & Project Exporter

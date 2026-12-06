@@ -81,6 +81,43 @@ from typing import Any
 
 import httpx
 
+from .fortyguard_errors import (
+    FortyGuardAreaError as FortyGuardAreaError,
+)
+from .fortyguard_errors import (
+    FortyGuardAuthError as FortyGuardAuthError,
+)
+from .fortyguard_errors import (
+    FortyGuardConfigError as FortyGuardConfigError,
+)
+from .fortyguard_errors import (
+    FortyGuardError as FortyGuardError,
+)
+from .fortyguard_errors import (
+    FortyGuardNotFoundError as FortyGuardNotFoundError,
+)
+from .fortyguard_errors import (
+    FortyGuardPlanError as FortyGuardPlanError,
+)
+from .fortyguard_errors import (
+    FortyGuardRateLimitError as FortyGuardRateLimitError,
+)
+from .fortyguard_errors import (
+    FortyGuardRequestError as FortyGuardRequestError,
+)
+from .fortyguard_errors import (
+    FortyGuardServerError as FortyGuardServerError,
+)
+from .fortyguard_errors import (
+    FortyGuardTaskFailedError as FortyGuardTaskFailedError,
+)
+from .fortyguard_errors import (
+    FortyGuardTimeoutError as FortyGuardTimeoutError,
+)
+from .fortyguard_errors import (
+    FortyGuardTransportError as FortyGuardTransportError,
+)
+
 DEFAULT_BASE_URL = "https://api.fortyguard.com/v1"
 
 # endpoint -> path
@@ -120,60 +157,6 @@ _TEMPERATURE_KEYS = (
 )
 
 _LEGACY_NULL_SENTINEL = -999
-
-
-class FortyGuardError(Exception):
-    """Base class for every FortyGuard failure."""
-
-
-class FortyGuardConfigError(FortyGuardError):
-    """No API key configured."""
-
-
-class FortyGuardRequestError(FortyGuardError):
-    """400/422 — our request was invalid. Not billed."""
-
-
-class FortyGuardAuthError(FortyGuardError):
-    """401 — missing or invalid API key."""
-
-
-class FortyGuardPlanError(FortyGuardError):
-    """403 — the key's plan does not include this endpoint."""
-
-
-class FortyGuardNotFoundError(FortyGuardError):
-    """404 — activity not found. The docs warn this is NORMAL immediately after
-    submitting an activity, so callers polling /v1/status should treat it as
-    'not ready yet' rather than as a failure."""
-
-
-class FortyGuardRateLimitError(FortyGuardError):
-    """429 — rate limited; caller should back off and retry."""
-
-
-class FortyGuardServerError(FortyGuardError):
-    """5xx, or a Completed response with no usable result."""
-
-
-class FortyGuardTransportError(FortyGuardError):
-    """Network failure, timeout, or unparseable body."""
-
-
-class FortyGuardTaskFailedError(FortyGuardError):
-    """The async task reached terminal status 'Failed'. Not billed."""
-
-
-class FortyGuardTimeoutError(FortyGuardError):
-    """Polling budget exhausted. Carries activity_id so the task is recoverable."""
-
-    def __init__(self, message: str, activity_id: str):
-        super().__init__(message)
-        self.activity_id = activity_id
-
-
-class FortyGuardAreaError(FortyGuardRequestError):
-    """AOI violates a documented area or coverage constraint."""
 
 
 def bbox_polygon(west: float, south: float, east: float, north: float) -> dict:
@@ -262,17 +245,14 @@ class FortyGuardClient:
         return {"api-key": self.api_key, "Content-Type": "application/json"}
 
     def _request(self, method: str, path: str, **kwargs) -> dict:
-        client = self._client
-        owns_client = client is None
-        if owns_client:
-            client = httpx.Client(timeout=self.timeout)
-        assert client is not None
+        owns_client = self._client is None
+        client: httpx.Client = httpx.Client(timeout=self.timeout) if self._client is None else self._client
         try:
             resp = client.request(method, f"{self.base_url}{path}", headers=self._headers, **kwargs)
         except httpx.HTTPError as exc:
             raise FortyGuardTransportError(f"Network failure calling {path}: {exc}") from exc
         finally:
-            if owns_client and client is not None:
+            if owns_client:
                 client.close()
 
         status = resp.status_code

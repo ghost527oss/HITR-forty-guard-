@@ -54,6 +54,10 @@ async function geocode(q: string): Promise<Center | null> {
   return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
 }
 
+function errMessage(err: unknown): string {
+  return err instanceof Error && err.message ? err.message : "network error";
+}
+
 export default function App() {
   const [showStartScreen, setShowStartScreen] = useState(() => {
     return !sessionStorage.getItem("hitr.start-screen-dismissed");
@@ -203,6 +207,8 @@ export default function App() {
     return () => {
       cancelled = true;
     };
+    // Intentional: re-run only when the centre or mock-heat setting changes; filterValidCells is a stable pure helper.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [center, allowMockHeat]);
 
   const handlePick = useCallback(async (lat: number, lng: number) => {
@@ -225,9 +231,9 @@ export default function App() {
         setLand(r.land);
         setPattern(p);
       }
-    } catch (err: any) {
+    } catch (err) {
       if (id === clickCounterRef.current) {
-        setStatus(`Couldn't read this spot: ${err?.message ?? "network error"}`);
+        setStatus(`Couldn't read this spot: ${errMessage(err)}`);
       }
     } finally {
       if (id === clickCounterRef.current) {
@@ -253,8 +259,8 @@ export default function App() {
       } else {
         setStatus(`Couldn't find "${q}". Try a US city name.`);
       }
-    } catch (err: any) {
-      setStatus(`Search failed: ${err?.message ?? "network error"}`);
+    } catch (err) {
+      setStatus(`Search failed: ${errMessage(err)}`);
     }
   }, []);
 
@@ -275,9 +281,9 @@ export default function App() {
         setPlan(p);
         setLightCompare(light);
       }
-    } catch (err: any) {
+    } catch (err) {
       if (id === planCounterRef.current) {
-        setStatus(`Couldn't generate plan: ${err?.message ?? "network error"}`);
+        setStatus(`Couldn't generate plan: ${errMessage(err)}`);
       }
     } finally {
       if (id === planCounterRef.current) {
@@ -299,9 +305,9 @@ export default function App() {
         setLightCompare(null);
         setView("planner");
       }
-    } catch (err: any) {
+    } catch (err) {
       if (id === planCounterRef.current) {
-        setStatus(`Couldn't generate plan: ${err?.message ?? "network error"}`);
+        setStatus(`Couldn't generate plan: ${errMessage(err)}`);
       }
     } finally {
       if (id === planCounterRef.current) {

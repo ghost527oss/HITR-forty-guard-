@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import maplibregl from "maplibre-gl";
+import maplibregl, { type ExpressionSpecification, type FilterSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { HeatCell } from "../api";
 import { boundsAround, loadRealHeatGrid } from "../lib/realHeat";
@@ -331,7 +331,7 @@ export default function MapView({
                 "water", 9,
                 "roof", 9,
                 8,
-              ] as any,
+              ] as ExpressionSpecification,
               "circle-color": [
                 "match",
                 ["get", "kind"],
@@ -339,7 +339,7 @@ export default function MapView({
                 "water", "#0284c7",
                 "roof", "#a855f7",
                 "#f59e0b",
-              ] as any,
+              ] as ExpressionSpecification,
               "circle-stroke-width": 3,
               "circle-stroke-color": "#ffffff",
             },
@@ -358,7 +358,7 @@ export default function MapView({
                 "water", "#0284c7",
                 "roof", "#a855f7",
                 "#f59e0b",
-              ] as any,
+              ] as ExpressionSpecification,
               "circle-opacity": 0.25,
               "circle-stroke-width": 0,
             },
@@ -577,7 +577,7 @@ function applyHeatFilter(map: maplibregl.Map, bounds: BoxBounds) {
     ["<=", ["get", "lng"], bounds.east],
     [">=", ["get", "lat"], bounds.south],
     ["<=", ["get", "lat"], bounds.north],
-  ] as any;
+  ] as FilterSpecification;
   map.setFilter("heat-tiles", filter);
   map.setFilter("heat-tile-borders", filter);
 }
