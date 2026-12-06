@@ -157,6 +157,8 @@ export default function StartScreen({ onStart }: StartScreenProps) {
       window.removeEventListener("resize", handleResize);
       cancelAnimationFrame(animationFrameId);
       if (containerRef.current && renderer.domElement) {
+      // Intentional: the container node is created once and stays mounted until this cleanup runs.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
         containerRef.current.removeChild(renderer.domElement);
       }
       renderer.dispose();

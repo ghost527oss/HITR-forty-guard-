@@ -56,16 +56,19 @@ Copy `backend/.env.example` to `backend/.env`. Never commit real keys. See [`doc
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | empty | Optional knowledge database. |
 | `SUPABASE_SECRET_KEY` | empty | Sensitive. Not needed to run the app. |
 | `GEMINI_API_KEY` | empty | Reserved, not used yet. |
+| `ALLOWED_ORIGINS` | local dev origins | Comma-separated CORS origins. Set to your frontend URL in production. |
+| `RATE_LIMIT_ENABLED`, `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_HEAT_AREA_PER_MINUTE` | `true`, `120`, `10` | Per-IP rate limits for `/api`. |
+| `TRUST_PROXY_HEADERS` | `false` | Set `true` only behind a proxy you control, so `X-Forwarded-For` is used. |
 | `APP_ENV` | `development` | Environment label shown by `/api`. |
 | `VITE_API_TARGET` (frontend) | `http://127.0.0.1:8000` | Backend URL for the Vite dev proxy. |
 
 ## Development
 ```bash
-ruff check . && ruff format --check . && mypy
+ruff check . && ruff format --check . && mypy && bandit -q -r backend/app api
 cd backend && pytest --cov=app --cov-fail-under=90
-cd frontend && npm run lint && npx tsc --noEmit && npm test && npm run build
+cd frontend && npm run lint && npx tsc --noEmit && npm run test:coverage && npm run build
 ```
-CI runs the same commands plus `pip-audit` and `npm audit`. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+CI runs the same commands plus `pip-audit`, `npm audit`, gitleaks and CodeQL. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Docs
 - [`PLAN.md`](PLAN.md): product concept, decisions, roadmap

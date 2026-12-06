@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * HITR - 100 House Cooling Architectural Designs
  * Navigation Bar with HITR Territorial Branding and Module Switcher
@@ -17,9 +16,11 @@ import {
   X,
 } from 'lucide-react';
 
+type NavTab = 'catalogue' | 'anatomy' | 'planner' | 'matrix' | 'compare' | 'ai-advisor';
+
 interface NavbarProps {
-  activeTab: 'catalogue' | 'anatomy' | 'planner' | 'matrix' | 'compare' | 'ai-advisor';
-  setActiveTab: (tab: 'catalogue' | 'anatomy' | 'planner' | 'matrix' | 'compare' | 'ai-advisor') => void;
+  activeTab: NavTab;
+  setActiveTab: (tab: NavTab) => void;
   savedCount: number;
   compareCount: number;
   onOpenSaved: () => void;
@@ -74,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={item.id}
                   id={`nav-tab-${item.id}`}
-                  onClick={() => setActiveTab(item.id as any)}
+                  onClick={() => setActiveTab(item.id as NavTab)}
                   className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
                     isActive
                       ? 'bg-slate-100 dark:bg-slate-800 text-cyan-400 border border-slate-300 dark:border-slate-700 shadow-inner'
@@ -150,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={item.id}
                 id={`mobile-nav-${item.id}`}
                 onClick={() => {
-                  setActiveTab(item.id as any);
+                  setActiveTab(item.id as NavTab);
                   setMobileMenuOpen(false);
                 }}
                 className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium ${

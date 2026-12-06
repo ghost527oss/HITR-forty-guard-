@@ -11,9 +11,10 @@ pre-commit install   # optional: pip install pre-commit
 ## Checks that must pass (same as CI)
 ```bash
 ruff check . && ruff format --check .          # Python lint and format
+bandit -q -r backend/app api                   # Python security scan
 mypy                                           # Python types
 (cd backend && pytest --cov=app --cov-fail-under=90)
-(cd frontend && npm run lint && npx tsc --noEmit && npm test && npm run build)
+(cd frontend && npm run lint && npx tsc --noEmit && npm run test:coverage && npm run build)
 ```
 
 ## Conventions

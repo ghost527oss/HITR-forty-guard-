@@ -17,6 +17,13 @@ export default defineConfig({
     // uhiFactors is pure TypeScript — no DOM needed, and jsdom would slow it down.
     environment: "node",
     include: ["src/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      // Logic modules only. React components and the map screens need a browser to test meaningfully.
+      include: ["src/api.ts", "src/lib/**/*.ts", "src/planner/**/*.ts"],
+      exclude: ["src/**/*.test.ts", "src/lib/useDarkTheme.ts"],
+      thresholds: { lines: 85, statements: 85, functions: 80, branches: 75 },
+    },
   },
   server: {
     host: "0.0.0.0",

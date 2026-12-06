@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * HITR - 100 House Cooling Architectural Designs
  * 100% Offline, Zero-Cost Bioclimatic & Medical Intelligence Reasoning Engine

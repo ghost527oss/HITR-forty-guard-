@@ -1,10 +1,10 @@
-// @ts-nocheck
 /**
  * HITR - 100 House Cooling Architectural Designs
  * Interactive House Anatomy & Bioclimatic Thermal Cutaway Explorer
  */
 
 import React, { useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { ALL_COOLING_DESIGNS } from '../data/designs';
 import { CoolingDesign, HouseZone } from '../types';
 import {
@@ -34,7 +34,7 @@ interface HotspotZone {
   designCount: number;
   heatRiskDescription: string;
   coolingPrinciple: string;
-  icon: any;
+  icon: LucideIcon;
   accentColor: string;
   keyDesignIds: number[];
 }

@@ -16,17 +16,28 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .routers import ai, analysis, cities, fortyguard, heat, planner
+from .security import BodySizeLimitMiddleware, RateLimitMiddleware, SecurityHeadersMiddleware
 
 app = FastAPI(title=settings.app_name, version="0.8.0")
 
-# Allow the frontend dev server (Vite) to call the API.
+# Browser origins allowed to call the API (see ALLOWED_ORIGINS). No cookies are used.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept"],
 )
+# Added last so they wrap everything, including CORS preflight responses.
+app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
+if settings.rate_limit_enabled:
+    app.add_middleware(
+        RateLimitMiddleware,
+        limit=settings.rate_limit_per_minute,
+        strict_paths={"/api/heat/area": settings.rate_limit_heat_area_per_minute},
+        trust_proxy_headers=settings.trust_proxy_headers,
+    )
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(heat.router)
 app.include_router(fortyguard.heat_router)

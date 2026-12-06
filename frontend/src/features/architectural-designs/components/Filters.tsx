@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * HITR - 100 House Cooling Architectural Designs
  * Multi-Dimensional Filter Toolbar & Search Controller
@@ -30,7 +29,6 @@ export const Filters: React.FC<FiltersProps> = ({
   const [showAdvanced, setShowAdvanced] = React.useState(false);
 
   const costOptions = ['All Costs', 'Free', 'Cheap', 'Moderate', 'Expensive', 'Very Expensive'];
-  const _effortOptions = ['All Efforts', 'Low', 'Medium', 'High', 'Extremely High'];
   const difficultyOptions = ['All Difficulties', 'Easy', 'Moderate', 'Difficult', 'Extremely Difficult'];
   const natureOptions = ['All Types', 'Natural', 'Artificial / Mechanical', 'Hybrid'];
   const zoneOptions = [
@@ -104,7 +102,7 @@ export const Filters: React.FC<FiltersProps> = ({
           <select
             id="sort-filter-select"
             value={filters.sortBy}
-            onChange={(e) => setFilters((prev) => ({ ...prev, sortBy: e.target.value as any }))}
+            onChange={(e) => setFilters((prev) => ({ ...prev, sortBy: e.target.value as FilterState['sortBy'] }))}
             className="w-full py-2.5 px-3 bg-white/90 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-800 focus:border-cyan-500 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
           >
             <option value="id">Sort: Number (#1 – #100)</option>

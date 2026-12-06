@@ -68,7 +68,7 @@ class PatternTrainer:
 
         # Increment "Accuracy" and iterations
         self.iterations += 1
-        self.accuracy = min(0.98, self.accuracy + random.uniform(0.02, 0.05))
+        self.accuracy = min(0.98, self.accuracy + random.uniform(0.02, 0.05))  # nosec B311 - simulated demo metric, not security-sensitive
 
         self.logs.append(f"Training cycle {self.iterations} complete.")
         self.logs.append(f"Validated against historical heat waves. Accuracy: {self.accuracy:.2f}")

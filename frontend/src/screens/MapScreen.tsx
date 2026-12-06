@@ -99,6 +99,8 @@ export default function MapScreen(props: MapScreenProps) {
     return () => {
       cancelled = true;
     };
+  // Intentional: depend on the coordinates only, so a new `picked` object with the same position does not refetch.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked?.lat, picked?.lng]);
 
   // Filter heatData to valid temps only for scenario calculations

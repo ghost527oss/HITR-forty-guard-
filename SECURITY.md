@@ -14,5 +14,5 @@ Only the latest commit on `main` is supported.
 - See [`docs/secrets.md`](docs/secrets.md) and the [threat model](docs/threat-model.md).
 
 ## Automated checks
-CI runs `pip-audit` and `npm audit` on every push, pull request and weekly. Dependabot opens update PRs
+CI runs `bandit`, `pip-audit`, `npm audit`, gitleaks secret scanning and CodeQL on every push, pull request and weekly. Dependabot opens update PRs
 for pip, npm and GitHub Actions.

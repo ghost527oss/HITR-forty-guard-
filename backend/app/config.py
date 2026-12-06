@@ -14,6 +14,25 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_name: str = "HITR"
 
+    # CORS: comma-separated list of allowed browser origins. "*" allows any (not for production).
+    # Env var: ALLOWED_ORIGINS
+    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000"
+
+    # Rate limiting (per client IP, per minute). Env vars: RATE_LIMIT_ENABLED, RATE_LIMIT_PER_MINUTE,
+    # RATE_LIMIT_HEAT_AREA_PER_MINUTE. Set TRUST_PROXY_HEADERS=true only behind a proxy you control
+    # (Vercel, Render, Railway) so X-Forwarded-For can be believed.
+    rate_limit_enabled: bool = True
+    rate_limit_per_minute: int = 120
+    rate_limit_heat_area_per_minute: int = 10
+    trust_proxy_headers: bool = False
+
+    # Reject request bodies larger than this many bytes (413).
+    max_body_bytes: int = 65536
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+
     # FortyGuard Temperature API
     # Vercel env var: FORTYGUARD_API_KEY
     fortyguard_api_key: str = ""

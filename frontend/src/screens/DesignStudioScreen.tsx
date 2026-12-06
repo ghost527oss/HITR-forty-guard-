@@ -6,18 +6,8 @@ import { BASEMAP_DARK, BASEMAP_LIGHT, squareBounds, toDegPoly } from "../lib/bas
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
-  Building2,
   ChevronLeft,
   Crosshair,
-  Droplets,
-  Layers,
-  Leaf,
-  RotateCcw,
-  Sparkles,
-  ThermometerSun,
-  Trash2,
-  TreePine,
-  Wind,
 } from "lucide-react";
 import {
   getCitySimulation3D,
@@ -28,11 +18,9 @@ import {
   type WeatherNow,
 } from "../api";
 import {
-  designContributions,
   metersBetween,
   pmvFanger,
   pmvLabel,
-  ppdFromPmv,
   PLACEMENT_META,
   simulateDesign,
   suggestPlacements,
@@ -45,7 +33,10 @@ import {
 } from "../planner/uhiFactors";
 import type { PlannerScope } from "../components/PlannerStartModal";
 import { SCOPES, SCOPE_SPANS } from "../components/PlannerStartModal";
-import { compareStudioPair, loadStudioPair, saveStudioSlot, type SavedStudioDesign } from "../lib/studioCompare";
+import { loadStudioPair } from "../lib/studioCompare";
+import { StudioImpactCard } from "../components/studio/StudioImpactCard";
+import { StudioToolbar } from "../components/studio/StudioToolbar";
+import { type LayerState } from "../components/studio/constants";
 
 interface DesignStudioScreenProps {
   lat: number;
@@ -57,18 +48,8 @@ interface DesignStudioScreenProps {
 
 const GRID_STEPS = 20;
 
-const TOOL_ORDER: PlacementKind[] = ["tree_cluster", "water_station", "cool_roof", "garden"];
-
 const NEARBY_M = 45; // tap-tolerance for station/suggestion popups
 
-interface LayerState {
-  heat: boolean;
-  wind: boolean;
-  buildings: boolean;
-  green: boolean;
-  suggest: boolean;
-  after: boolean;
-}
 
 
 
@@ -622,13 +603,6 @@ export default function DesignStudioScreen(props: DesignStudioScreenProps) {
     setTool(null);
   }, [cells, sim, tool, placements]);
 
-  const chip = (on: boolean) =>
-    `flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-      on
-        ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-        : "bg-white/80 text-slate-600 hover:bg-white dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
-    }`;
-
   const toggle = (key: keyof LayerState) => setLayers((l) => ({ ...l, [key]: !l[key] }));
 
   return (
@@ -683,195 +657,24 @@ export default function DesignStudioScreen(props: DesignStudioScreenProps) {
 
         {/* Impact card — in normal flow below the header */}
         {design && (
-        <div className="mt-2 rounded-2xl bg-white/90 p-3 ring-1 ring-slate-900/10 backdrop-blur dark:bg-slate-900/85 dark:ring-white/10">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
-              <Sparkles size={13} /> Your design impact
-            </span>
-            <div className="flex gap-1.5">
-              <button
-                onClick={() => setPlacements((p) => p.slice(0, -1))}
-                disabled={!placements.length}
-                className="rounded-lg bg-slate-900/5 p-1.5 text-slate-500 transition hover:bg-slate-900/10 disabled:opacity-30 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
-                aria-label="Undo last"
-              >
-                <RotateCcw size={13} />
-              </button>
-              <button
-                onClick={() => setPlacements([])}
-                disabled={!placements.length}
-                className="rounded-lg bg-slate-900/5 p-1.5 text-slate-500 transition hover:bg-slate-900/10 disabled:opacity-30 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
-                aria-label="Clear design"
-              >
-                <Trash2 size={13} />
-              </button>
-            </div>
-          </div>
-          <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-            <div>
-              <p className="text-[9px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Peak temp</p>
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
-                {Math.round(design.maxBeforeF)}°F
-                {placements.length > 0 && (
-                  <span className="text-emerald-600 dark:text-emerald-300"> → {Math.round(design.maxAfterF)}°F</span>
-                )}
-              </p>
-            </div>
-            <div>
-              <p className="text-[9px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Strongest drop</p>
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
-                {placements.length > 0 ? `−${design.maxDropC.toFixed(1)} °C` : "—"}
-              </p>
-            </div>
-            <div>
-              <p className="text-[9px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Feels (PMV)</p>
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
-                {pmvInfo ? `${pmvInfo.text} · ${Math.round(ppdFromPmv(pmv ?? 0))}%` : "—"}
-              </p>
-            </div>
-          </div>
-          {placements.length > 0 && (
-            <ul className="mt-2 space-y-1 border-t border-slate-200/70 pt-2 dark:border-white/10">
-              {designContributions(placements, TOOL_ORDER).map((k) => (
-                <li
-                  key={k.kind}
-                  className="flex items-baseline justify-between gap-2 text-[10px] leading-4 text-slate-600 dark:text-slate-300"
-                >
-                  <span className="font-semibold text-slate-800 dark:text-slate-100">
-                    {PLACEMENT_META[k.kind].label} ×{k.count}
-                  </span>
-                  <span className="text-right">
-                    −{k.centerDropC.toFixed(2)} °C at site · fades to 0 over {k.radiusM} m
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {placements.length > 0 && cells && (
-            <p className="mt-1.5 text-[10px] leading-4 text-slate-500 dark:text-slate-400">
-              Local effect: cools {design.affectedCells} of {cells.length} map tiles
-              (≈{Math.round((100 * design.affectedCells) / cells.length)} %). The area average barely moves
-              (−{design.avgDropC.toFixed(2)} °C) — that's the physics: a tree cools its block, not the whole
-              city (Lee &amp; Kim 2022).
-            </p>
-          )}
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {(["A", "B"] as const).map((slot) => (
-              <button
-                key={slot}
-                type="button"
-                disabled={!design || !placements.length}
-                onClick={() => {
-                  if (!design) return;
-                  setSavedPair(saveStudioSlot(slot, {
-                    locationName,
-                    lat,
-                    lng,
-                    placements,
-                    summary: {
-                      maxDropC: design.maxDropC,
-                      affectedCells: design.affectedCells,
-                      maxBeforeF: design.maxBeforeF,
-                      maxAfterF: design.maxAfterF,
-                    },
-                  }));
-                }}
-                className="rounded-full bg-slate-900/5 px-2.5 py-1 text-[10px] font-bold text-slate-700 disabled:opacity-40 dark:bg-white/10 dark:text-slate-200"
-              >
-                Save {slot}
-              </button>
-            ))}
-          </div>
-          {savedPair.A && savedPair.B && (
-            <p className="mt-1.5 text-[10px] leading-4 text-slate-600 dark:text-slate-300">
-              {(() => {
-                const c = compareStudioPair(savedPair.A as SavedStudioDesign, savedPair.B as SavedStudioDesign);
-                return `A vs B: ${c.countA} vs ${c.countB} actions · peak drop ${savedPair.A.summary.maxDropC.toFixed(1)} vs ${savedPair.B.summary.maxDropC.toFixed(1)}°C · cells ${savedPair.A.summary.affectedCells} vs ${savedPair.B.summary.affectedCells} (B−A drop ${c.dropDeltaC >= 0 ? "+" : ""}${c.dropDeltaC.toFixed(1)}°C).`;
-              })()}
-            </p>
-          )}
-        </div>
+        <StudioImpactCard
+          design={design}
+          placements={placements}
+          setPlacements={setPlacements}
+          cells={cells}
+          pmv={pmv}
+          pmvInfo={pmvInfo}
+          savedPair={savedPair}
+          setSavedPair={setSavedPair}
+          locationName={locationName}
+          lat={lat}
+          lng={lng}
+        />
         )}
       </div>
 
       {/* Bottom sheet */}
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-white/95 via-white/80 to-transparent px-3 pb-4 pt-10 dark:from-slate-950/95 dark:via-slate-950/80">
-        {tool && (
-          <div className="mb-2">
-            <div className="flex items-center justify-center gap-2 rounded-full bg-heat-600/90 py-1.5 text-[11px] font-semibold text-white">
-              <Droplets size={12} /> Tap the map to place · {PLACEMENT_META[tool].label}
-              <button
-                onClick={() => setTool(null)}
-                className="rounded-full bg-white/20 px-2 py-0.5 text-[10px]"
-              >
-                done
-              </button>
-            </div>
-            {/* Each tool does a different, calibrated thing — say so up front
-                so the four options don't look interchangeable. */}
-            <p className="mt-1 px-2 text-center text-[9px] leading-3 text-slate-600 dark:text-slate-300">
-              {PLACEMENT_META[tool].note} — −{PLACEMENT_META[tool].centerDropC.toFixed(2)} °C at site,
-              fades to 0 over {PLACEMENT_META[tool].radiusM} m
-            </p>
-          </div>
-        )}
-        <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-          <button onClick={() => toggle("heat")} className={chip(layers.heat)}>
-            <ThermometerSun size={12} /> Heat
-          </button>
-          <button onClick={() => toggle("after")} className={chip(layers.after)}>
-            <Sparkles size={12} /> After design
-          </button>
-          <button onClick={() => toggle("wind")} className={chip(layers.wind)}>
-            <Wind size={12} /> Wind{weather ? ` ${Math.round(weather.wind_ms)}m/s` : ""}
-          </button>
-          <button onClick={() => toggle("buildings")} className={chip(layers.buildings)}>
-            <Building2 size={12} /> Structures
-          </button>
-          <button onClick={() => toggle("green")} className={chip(layers.green)}>
-            <Leaf size={12} /> Green
-          </button>
-          <button onClick={() => toggle("suggest")} className={chip(layers.suggest)}>
-            <Droplets size={12} /> Water & trees
-          </button>
-        </div>
-        <div className="flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-          <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900/5 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/5">
-            <Layers size={11} /> Design
-          </span>
-          {TOOL_ORDER.map((k) => {
-            const meta = PLACEMENT_META[k];
-            const active = tool === k;
-            const Icon = k === "tree_cluster" ? TreePine : k === "cool_roof" ? Building2 : Droplets;
-            return (
-              <button
-                key={k}
-                onClick={() => setTool(active ? null : k)}
-                title={meta.note}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                  active
-                    ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30"
-                    : "bg-white/80 text-slate-600 hover:bg-white dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
-                }`}
-              >
-                <Icon size={12} /> {meta.label}
-              </button>
-            );
-          })}
-          <button
-            onClick={smartPlace}
-            disabled={!cells}
-            title="Factor-driven: hottest cells, canopy gaps, canyon bonus, roof-on-building, open ground, hospital proximity"
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-600/30 transition hover:bg-emerald-600/20 disabled:opacity-40 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/30 dark:hover:bg-emerald-400/20"
-          >
-            <Sparkles size={12} /> Auto place ×5
-          </button>
-        </div>
-        <p className="mt-1.5 text-center text-[9px] leading-3 text-slate-400 dark:text-slate-500">
-          Effects calibrated from peer-reviewed studies (Lee &amp; Kim 2022; Ancona 2016) · tap any placed dot
-          to see why it was put there
-        </p>
-      </div>
+      <StudioToolbar tool={tool} setTool={setTool} layers={layers} toggle={toggle} weather={weather} cells={cells} smartPlace={smartPlace} />
     </div>
   );
 }
