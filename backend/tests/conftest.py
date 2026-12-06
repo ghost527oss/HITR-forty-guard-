@@ -32,3 +32,18 @@ PALM_SPRINGS = (33.8303, -116.5453)
 @pytest.fixture(params=[LA, SF, PALM_SPRINGS], ids=["LA", "SF", "PalmSprings"])
 def coords(request):
     return request.param
+
+
+@pytest.fixture(autouse=True)
+def _no_overpass_network(monkeypatch):
+    """Tests must never reach the public Overpass API: it is slow and rate-limited.
+
+    Code under test then takes its documented offline fallback. Tests that need
+    a specific Overpass response patch `httpx.post` themselves.
+    """
+    import httpx
+
+    def _offline(*args, **kwargs):
+        raise httpx.ConnectError("network disabled in tests")
+
+    monkeypatch.setattr(httpx, "post", _offline)
