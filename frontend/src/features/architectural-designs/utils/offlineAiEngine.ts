@@ -6,7 +6,7 @@
  */
 
 import { ALL_COOLING_DESIGNS } from '../data/designs';
-import { HEAT_MEDICAL_PROTOCOLS, getMedicalTriage, MedicalEmergencyProtocol } from '../data/medicalKnowledge';
+import {  getMedicalTriage, MedicalEmergencyProtocol } from '../data/medicalKnowledge';
 import { CoolingDesign } from '../types';
 
 export interface AiQueryResult {

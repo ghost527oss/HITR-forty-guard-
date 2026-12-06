@@ -23,6 +23,7 @@ The "change level" reshapes what the algorithm recommends:
 Output: a ranked list of interventions, each with what/where/why/impact/cost,
 plus a `scale` block describing how much of the city the level touches.
 """
+
 from __future__ import annotations
 
 import math
@@ -94,7 +95,7 @@ _LEVEL_SCALE = {
         "touches": "the whole area — streets, zoning, utilities",
         "changes_city": True,
         "note": "Full masterplan. Street grid, zoning, district cooling and green network are all redesigned. "
-                "This is a vision-layer proposal, not a finished engineering plan.",
+        "This is a vision-layer proposal, not a finished engineering plan.",
     },
 }
 
@@ -145,7 +146,6 @@ def _compute_context(lat: float, lng: float) -> dict:
     Wind/humidity factors (audit #14) are intentionally NOT implemented yet —
     they require the real FortyGuard API and are stored for future work.
     """
-    import math as _m
 
     ctx = {
         "hotspot_count": 0,
@@ -159,6 +159,7 @@ def _compute_context(lat: float, lng: float) -> dict:
     # Heat surface analysis
     try:
         from .heat_surface import compute_surface
+
         surface = compute_surface(lat, lng, radius_m=150, resolution=12)
         ctx["hotspot_count"] = len(surface.get("hotspots", []))
         ctx["coolspot_count"] = len(surface.get("coolspots", []))
@@ -175,22 +176,21 @@ def _compute_context(lat: float, lng: float) -> dict:
     # Accessibility / POI proximity
     try:
         from .accessibility import find_nearby
+
         pois = find_nearby(lat, lng, radius=1000)
         if pois:
             # Hospital distance
             hospitals = [p for p in pois if p.get("category") == "hospital"]
             if hospitals:
-                nearest_h_m = min(
-                    _haversine_m(lat, lng, h["lat"], h["lng"]) for h in hospitals
-                )
+                nearest_h_m = min(_haversine_m(lat, lng, h["lat"], h["lng"]) for h in hospitals)
                 ctx["nearest_hospital_m"] = round(nearest_h_m, 1)
             # Equity: vulnerable-population density. Schools + transit + hospitals
             # in walking distance (≤800m) raise the equity score.
             equity_categories = {"school", "transit", "hospital"}
             equity_count = sum(
-                1 for p in pois
-                if p.get("category") in equity_categories
-                and _haversine_m(lat, lng, p["lat"], p["lng"]) <= 800
+                1
+                for p in pois
+                if p.get("category") in equity_categories and _haversine_m(lat, lng, p["lat"], p["lng"]) <= 800
             )
             # Normalize: 0 equity POIs -> 0.0; 6+ within 800m -> 1.0
             ctx["equity_score"] = min(1.0, equity_count / 6.0)
@@ -242,48 +242,136 @@ def _candidates_for(kind: str, change_level: int) -> list[dict]:
         return []
 
     # Always available (light interventions).
-    cands.append({"what": "Plant shade trees along the hottest street edges",
-                  "impact": _IMPACTS["trees"], "cost": _COST["trees"], "key": "trees"})
-    cands.append({"what": "Add a shade structure & drinking-water point at key walkways",
-                  "impact": _IMPACTS["shade"], "cost": _COST["shade"], "key": "shade"})
-    cands.append({"what": "Install a public water / refill station",
-                  "impact": _IMPACTS["water"], "cost": _COST["water"], "key": "water"})
+    cands.append(
+        {
+            "what": "Plant shade trees along the hottest street edges",
+            "impact": _IMPACTS["trees"],
+            "cost": _COST["trees"],
+            "key": "trees",
+        }
+    )
+    cands.append(
+        {
+            "what": "Add a shade structure & drinking-water point at key walkways",
+            "impact": _IMPACTS["shade"],
+            "cost": _COST["shade"],
+            "key": "shade",
+        }
+    )
+    cands.append(
+        {
+            "what": "Install a public water / refill station",
+            "impact": _IMPACTS["water"],
+            "cost": _COST["water"],
+            "key": "water",
+        }
+    )
 
     # Farmland-specific (Level 1 too — farmer scenario from the plan).
     if kind == "farmland":
-        cands.insert(0, {"what": "Plant a shelter-belt / windbreak on the hot side",
-                         "impact": _IMPACTS["shelter_belt"], "cost": _COST["shelter_belt"], "key": "shelter_belt"})
-        cands.insert(0, {"what": "Orient crop rows and inter-crop to reduce heat stress",
-                         "impact": _IMPACTS["trees"], "cost": _COST["trees"], "key": "shelter_belt"})
+        cands.insert(
+            0,
+            {
+                "what": "Plant a shelter-belt / windbreak on the hot side",
+                "impact": _IMPACTS["shelter_belt"],
+                "cost": _COST["shelter_belt"],
+                "key": "shelter_belt",
+            },
+        )
+        cands.insert(
+            0,
+            {
+                "what": "Orient crop rows and inter-crop to reduce heat stress",
+                "impact": _IMPACTS["trees"],
+                "cost": _COST["trees"],
+                "key": "shelter_belt",
+            },
+        )
 
     # Level 2: building retrofit / orientation guidance. PREPENDED, not
     # appended: at this level the retrofit IS the headline — the plan must
     # visibly start with what this level adds (previously these items sat at
     # the bottom, so Light/Medium/Re-plan looked identical).
     if change_level >= 2:
-        cands.insert(0, {"what": "Retrofit buildings with reflective / insulated roofs",
-                         "impact": _IMPACTS["roof"], "cost": _COST["roof"], "key": "roof"})
-        cands.insert(0, {"what": "Adjust building orientation & overhangs for shading + airflow",
-                         "impact": _IMPACTS["orientation"], "cost": _COST["orientation"], "key": "orientation"})
+        cands.insert(
+            0,
+            {
+                "what": "Retrofit buildings with reflective / insulated roofs",
+                "impact": _IMPACTS["roof"],
+                "cost": _COST["roof"],
+                "key": "roof",
+            },
+        )
+        cands.insert(
+            0,
+            {
+                "what": "Adjust building orientation & overhangs for shading + airflow",
+                "impact": _IMPACTS["orientation"],
+                "cost": _COST["orientation"],
+                "key": "orientation",
+            },
+        )
 
     # Level 3: full re-plan. PREPENDED: the re-plan is the headline at this level.
     if change_level >= 3:
-        cands.insert(0, {"what": "Re-plan the block layout to keep homes cool & services accessible",
-                         "impact": _IMPACTS["replan"], "cost": _COST["replan"], "key": "replan"})
+        cands.insert(
+            0,
+            {
+                "what": "Re-plan the block layout to keep homes cool & services accessible",
+                "impact": _IMPACTS["replan"],
+                "cost": _COST["replan"],
+                "key": "replan",
+            },
+        )
 
     # Level 4: masterplan / rebuild. Prepended, because at this level these are
     # the headline items — and each is explicitly a vision-layer proposal.
     if change_level >= 4:
-        cands.insert(0, {"what": "Design a connected green network (park chain, not scattered trees)",
-                         "impact": _IMPACTS["green_network"], "cost": _COST["green_network"], "key": "green_network"})
-        cands.insert(0, {"what": "Reorient the street grid to prevailing wind & shade it with boulevards",
-                         "impact": _IMPACTS["street_grid"], "cost": _COST["street_grid"], "key": "street_grid"})
-        cands.insert(0, {"what": "Rezone: move heat-exposed functions off the hottest blocks",
-                         "impact": _IMPACTS["zoning"], "cost": _COST["zoning"], "key": "zoning"})
-        cands.insert(0, {"what": "Add district cooling for the densest blocks",
-                         "impact": _IMPACTS["district_cooling"], "cost": _COST["district_cooling"], "key": "district_cooling"})
-        cands.insert(0, {"what": "Open night wind corridors to flush heat out of the urban core",
-                         "impact": _IMPACTS["wind_corridor"], "cost": _COST["wind_corridor"], "key": "wind_corridor"})
+        cands.insert(
+            0,
+            {
+                "what": "Design a connected green network (park chain, not scattered trees)",
+                "impact": _IMPACTS["green_network"],
+                "cost": _COST["green_network"],
+                "key": "green_network",
+            },
+        )
+        cands.insert(
+            0,
+            {
+                "what": "Reorient the street grid to prevailing wind & shade it with boulevards",
+                "impact": _IMPACTS["street_grid"],
+                "cost": _COST["street_grid"],
+                "key": "street_grid",
+            },
+        )
+        cands.insert(
+            0,
+            {
+                "what": "Rezone: move heat-exposed functions off the hottest blocks",
+                "impact": _IMPACTS["zoning"],
+                "cost": _COST["zoning"],
+                "key": "zoning",
+            },
+        )
+        cands.insert(
+            0,
+            {
+                "what": "Add district cooling for the densest blocks",
+                "impact": _IMPACTS["district_cooling"],
+                "cost": _COST["district_cooling"],
+                "key": "district_cooling",
+            },
+        )
+        cands.insert(
+            0,
+            {
+                "what": "Open night wind corridors to flush heat out of the urban core",
+                "impact": _IMPACTS["wind_corridor"],
+                "cost": _COST["wind_corridor"],
+                "key": "wind_corridor",
+            },
+        )
 
     return cands
 
@@ -325,44 +413,62 @@ def build_plan(lat: float, lng: float, change_level: int = 1) -> dict:
     context_interventions = []
     if ctx.get("ok") and change_level > 0:
         if ctx.get("nearest_hospital_m") is not None and ctx["nearest_hospital_m"] <= 300:
-            context_interventions.append({
-                "what": f"Add water + shade station within 300m of nearest hospital "
-                        f"({ctx['nearest_hospital_m']:.0f}m away)",
-                "impact": "cuts pre-hospital wait heat exposure; reduces mortality risk",
-                "cost": "medium", "key": "hospital_access"})
+            context_interventions.append(
+                {
+                    "what": f"Add water + shade station within 300m of nearest hospital "
+                    f"({ctx['nearest_hospital_m']:.0f}m away)",
+                    "impact": "cuts pre-hospital wait heat exposure; reduces mortality risk",
+                    "cost": "medium",
+                    "key": "hospital_access",
+                }
+            )
         if ctx.get("coolspot_count", 0) >= 1:
-            context_interventions.append({
-                "what": f"Protect the {ctx['coolspot_count']} cool spot(s) with tree barriers "
-                        f"to prevent encroachment",
-                "impact": "preserves -2 to -4°C natural cooling in surrounding blocks",
-                "cost": "low", "key": "protect_coolspot"})
+            context_interventions.append(
+                {
+                    "what": f"Protect the {ctx['coolspot_count']} cool spot(s) with tree barriers "
+                    f"to prevent encroachment",
+                    "impact": "preserves -2 to -4°C natural cooling in surrounding blocks",
+                    "cost": "low",
+                    "key": "protect_coolspot",
+                }
+            )
         if ctx.get("equity_score", 0) >= 0.5:
-            context_interventions.append({
-                "what": f"Prioritize shade structures near vulnerable populations "
-                        f"(equity score {ctx['equity_score']:.0%})",
-                "impact": "shelters schools, transit stops, and elderly housing",
-                "cost": "medium", "key": "equity_priority"})
+            context_interventions.append(
+                {
+                    "what": f"Prioritize shade structures near vulnerable populations "
+                    f"(equity score {ctx['equity_score']:.0%})",
+                    "impact": "shelters schools, transit stops, and elderly housing",
+                    "cost": "medium",
+                    "key": "equity_priority",
+                }
+            )
         if ctx.get("protective_score", 0) >= 0.4:
-            context_interventions.append({
-                "what": f"Deploy cooling stations to protect residents in extreme-heat blocks "
-                        f"({ctx['protective_score']:.0%} of area ≥100°F)",
-                "impact": "lives saved during heat waves; indoor cooling for elderly/children",
-                "cost": "high", "key": "protective_cooling"})
+            context_interventions.append(
+                {
+                    "what": f"Deploy cooling stations to protect residents in extreme-heat blocks "
+                    f"({ctx['protective_score']:.0%} of area ≥100°F)",
+                    "impact": "lives saved during heat waves; indoor cooling for elderly/children",
+                    "cost": "high",
+                    "key": "protective_cooling",
+                }
+            )
     cands = context_interventions + cands
     interventions = []
     for i, c in enumerate(cands):
         # Audit #14 fix: data-driven context bonus now flows into the score.
         score = _base_score(h, land_boost, level_bonus) + ctx_bonus - i * 0.05
-        interventions.append({
-            "rank": 0,  # set below after sort
-            "what": c["what"],
-            "where": f"{kind} area near ({lat:.4f}, {lng:.4f})",
-            "why": f"{kind} at {temp_f}°F ({heat['risk']}) — heat severity {_pct(h)}",
-            "impact": c["impact"],
-            "cost": c["cost"],
-            "score": score,
-            "key": c["key"],
-        })
+        interventions.append(
+            {
+                "rank": 0,  # set below after sort
+                "what": c["what"],
+                "where": f"{kind} area near ({lat:.4f}, {lng:.4f})",
+                "why": f"{kind} at {temp_f}°F ({heat['risk']}) — heat severity {_pct(h)}",
+                "impact": c["impact"],
+                "cost": c["cost"],
+                "score": score,
+                "key": c["key"],
+            }
+        )
 
     # Rank by descending score.
     interventions.sort(key=lambda x: x["score"], reverse=True)
@@ -406,8 +512,9 @@ def _pct(x: float) -> str:
 
 def landuse_heat(lat: float, lng: float) -> dict:
     """Reuse the heat provider for the temperature at a spot."""
-    from .heat_provider import build_provider
     from ..config import settings
+    from .heat_provider import build_provider
+
     provider = build_provider(use_mock=settings.use_mock_heat)
     return provider.get_temperature(lat, lng).to_dict()
 
@@ -440,46 +547,32 @@ def _pattern_for(kind: str, h: float) -> tuple[str, str, str]:
             pattern = "farmland_heat"
             label = "Farmland Heat Stress"
             explanation = (
-                "Exposed soil and crops absorb heat. Shelter-belts + crop orientation "
-                "reduce stress by 15-30%."
+                "Exposed soil and crops absorb heat. Shelter-belts + crop orientation reduce stress by 15-30%."
             )
         elif kind == "green":
             # green should not normally be hot; fall through to mixed
             pattern = "mixed_zone"
             label = "Mixed Land Use"
-            explanation = (
-                "Mixed land use with partial shade. Targeted tree planting "
-                "+ green roofs improve comfort."
-            )
+            explanation = "Mixed land use with partial shade. Targeted tree planting + green roofs improve comfort."
         else:
             pattern = "open_exposure"
             label = "Open Exposure"
-            explanation = (
-                "Open ground with no shade heats up fast. "
-                "Tree clusters + shade structures reduce exposure."
-            )
+            explanation = "Open ground with no shade heats up fast. Tree clusters + shade structures reduce exposure."
     else:
         if kind == "green":
             pattern = "cool_zone"
             label = "Park Cool Zone"
             explanation = (
-                "Trees and grass cool via evapotranspiration. "
-                "This park is 2-5 C cooler than surrounding blocks."
+                "Trees and grass cool via evapotranspiration. This park is 2-5 C cooler than surrounding blocks."
             )
         elif kind == "water":
             pattern = "water_cooling"
             label = "Water Body Cooling"
-            explanation = (
-                "Water bodies create a microclimate cooling effect, "
-                "lowering nearby temps by -1 to -3 C."
-            )
+            explanation = "Water bodies create a microclimate cooling effect, lowering nearby temps by -1 to -3 C."
         else:
             pattern = "mixed_zone"
             label = "Mixed Land Use"
-            explanation = (
-                "Mixed land use with partial shade. "
-                "Targeted tree planting + green roofs improve comfort."
-            )
+            explanation = "Mixed land use with partial shade. Targeted tree planting + green roofs improve comfort."
 
     return pattern, label, explanation
 
@@ -497,9 +590,9 @@ def analyze_pattern(lat: float, lng: float) -> dict:
     Used by GET /api/analysis/pattern (pattern-recognition endpoint).
     """
     # Heat + land use are the inputs; the pattern classification is the output.
-    from .heat_provider import build_provider
     from ..config import settings
     from . import landuse
+    from .heat_provider import build_provider
 
     provider = build_provider(use_mock=settings.use_mock_heat)
     heat = provider.get_temperature(lat, lng).to_dict()
@@ -525,5 +618,5 @@ def analyze_pattern(lat: float, lng: float) -> dict:
         "pattern": pattern,
         "pattern_label": pattern_label,
         "summary": f"{land['label'].capitalize()} at {heat['temp_f']}°F ({heat['risk']}). "
-                   f"Pattern: {pattern_label}. {explanation}",
+        f"Pattern: {pattern_label}. {explanation}",
     }

@@ -8,6 +8,7 @@ the API: it returns a temperature, a risk level, and a source label.
 Design: a single `get_temperature(lat, lng, ...)` interface. Swap in the real HTTP client when a key
 is configured. See fortyguard_client.py for the real (HTTP) client scaffolding.
 """
+
 from __future__ import annotations
 
 import math
@@ -21,7 +22,7 @@ RISK_THRESHOLDS = [
     (90.0, "high", "#ff9800"),
     (100.0, "very_high", "#f44336"),
     (120.0, "extreme", "#b71c1c"),
-]  
+]
 
 
 def risk_for(temp_f: float) -> tuple[str, str]:
@@ -90,8 +91,7 @@ class MockHeatProvider:
 class HeatProvider(Protocol):
     source: str
 
-    def get_temperature(self, lat: float, lng: float) -> HeatReading:
-        ...
+    def get_temperature(self, lat: float, lng: float) -> HeatReading: ...
 
 
 def build_provider(use_mock: bool) -> HeatProvider:

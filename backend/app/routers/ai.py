@@ -1,4 +1,5 @@
 """AI assistant endpoints (Layer 4 — grounded assistant)."""
+
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 

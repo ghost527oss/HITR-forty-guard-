@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from 'react';
-import { ALL_COOLING_DESIGNS } from '../data/designs';
+import {  } from '../data/designs';
 import { CoolingDesign } from '../types';
 import {
   HEAT_MEDICAL_PROTOCOLS,
@@ -22,7 +22,6 @@ import {
   Sparkles,
   Send,
   Compass,
-  ThermometerSnowflake,
   ShieldCheck,
   ArrowRight,
   AlertTriangle,
@@ -30,16 +29,12 @@ import {
   Flame,
   Zap,
   BookOpen,
-  DollarSign,
   Droplets,
-  Wind,
   Layers,
   CheckCircle2,
   BookmarkPlus,
-  HelpCircle,
   Activity,
   Cpu,
-  RefreshCw,
 } from 'lucide-react';
 
 interface AiAdvisorViewProps {

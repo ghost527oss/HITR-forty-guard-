@@ -1,4 +1,5 @@
 """Heat data endpoints."""
+
 from fastapi import APIRouter, Query
 
 from ..config import settings

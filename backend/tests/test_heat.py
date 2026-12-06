@@ -1,12 +1,12 @@
 """Heat provider + heat surface tests."""
 
 import pytest
-
 from app.services.heat_provider import MockHeatProvider, risk_for
-from app.services.heat_surface import _risk as surface_risk, compute_surface
-
+from app.services.heat_surface import _risk as surface_risk
+from app.services.heat_surface import compute_surface
 
 # ── Risk thresholds ──────────────────────────────────────────────────────────
+
 
 @pytest.mark.parametrize(
     "temp_f,expected",
@@ -52,6 +52,7 @@ def test_mock_provider_is_deterministic():
 
 # ── Known divergence between the two risk tables ─────────────────────────────
 
+
 @pytest.mark.parametrize("temp_f", [85.0, 95.0, 105.0, 115.0])
 def test_risk_tables_agree_above_80f(temp_f):
     assert risk_for(temp_f)[0] == surface_risk(temp_f)[0]
@@ -70,6 +71,7 @@ def test_risk_tables_agree_below_80f():
 
 
 # ── Heat surface ─────────────────────────────────────────────────────────────
+
 
 def test_compute_surface_is_deterministic():
     a = compute_surface(34.0522, -118.2437, radius_m=100, resolution=10)

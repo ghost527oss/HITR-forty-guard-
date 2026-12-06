@@ -6,18 +6,19 @@ detects hotspots and coolspots using local maxima/minima + clustering,
 analyzes patterns (why is it hot/cool?) based on land use, and simulates
 temporal variation (24h cycle, monthly trend).
 """
+
 from __future__ import annotations
 
 import math
-from typing import Any
 
 from ..config import settings
-from .heat_provider import build_provider, HeatReading
 from . import landuse
+from .heat_provider import build_provider
 
 # ---------------------------------------------------------------------------
 # Temporal helpers
 # ---------------------------------------------------------------------------
+
 
 def _diurnal_offset(hour: int) -> float:
     if not (0 <= hour < 24):
@@ -37,13 +38,14 @@ def _seasonal_offset(month: int) -> float:
 # Gaussian smoothing
 # ---------------------------------------------------------------------------
 
+
 def _gaussian_kernel(size: int, sigma: float = 1.0) -> list[list[float]]:
     k = [[0.0] * size for _ in range(size)]
     c = size // 2
     total = 0.0
     for i in range(size):
         for j in range(size):
-            v = math.exp(-((i-c)*(i-c) +(j-c)*(j-c)) / (2.0 * sigma * sigma))
+            v = math.exp(-((i - c) * (i - c) + (j - c) * (j - c)) / (2.0 * sigma * sigma))
             k[i][j] = v
             total += v
     for i in range(size):
@@ -79,6 +81,7 @@ def _smooth(grid, ksize=3, sigma=1.0):
 # Peak detection (local maxima / minima)
 # ---------------------------------------------------------------------------
 
+
 def _find_peaks(grid, threshold, find_hot):
     rows = len(grid)
     cols = len(grid[0]) if rows else 0
@@ -108,9 +111,11 @@ def _find_peaks(grid, threshold, find_hot):
                 peaks.append((i, j, v))
     return peaks
 
+
 # ---------------------------------------------------------------------------
 # Clustering
 # ---------------------------------------------------------------------------
+
 
 def _cluster_peaks(peaks, max_dist=3):
     if not peaks:
@@ -139,21 +144,16 @@ def _cluster_peaks(peaks, max_dist=3):
 
 _PATTERN_MAP = {
     "building_heat": "Buildings trap heat from AC exhaust, dark roofs, and low albedo. "
-                     "Tree-lined streets + cool roofs reduce by -2 to -4 C.",
+    "Tree-lined streets + cool roofs reduce by -2 to -4 C.",
     "road_heat_trap": "Dark asphalt absorbs >90% of solar radiation. "
-                      "Cool pavement + shade canopy reduce surface temp by -4 to -6 C.",
-    "park_cool_zone": "Trees and grass cool via evapotranspiration. "
-                      "This park is 2-5 C cooler than surrounding blocks.",
-    "water_cooling": "Water bodies create a microclimate cooling effect, "
-                     "lowering nearby temps by -1 to -3 C.",
-    "farmland_heat": "Exposed soil and crops absorb heat. "
-                     "Shelter-belts + crop orientation reduce stress by 15-30%.",
-    "open_exposure": "Open ground with no shade heats up fast. "
-                     "Tree clusters + shade structures reduce exposure.",
+    "Cool pavement + shade canopy reduce surface temp by -4 to -6 C.",
+    "park_cool_zone": "Trees and grass cool via evapotranspiration. This park is 2-5 C cooler than surrounding blocks.",
+    "water_cooling": "Water bodies create a microclimate cooling effect, lowering nearby temps by -1 to -3 C.",
+    "farmland_heat": "Exposed soil and crops absorb heat. Shelter-belts + crop orientation reduce stress by 15-30%.",
+    "open_exposure": "Open ground with no shade heats up fast. Tree clusters + shade structures reduce exposure.",
     "dense_urban": "Dense building blocks without green space create "
-                   "city-wide heat island. Systematic greening needed.",
-    "mixed_zone": "Mixed land use with partial shade. "
-                  "Targeted tree planting + green roofs improve comfort.",
+    "city-wide heat island. Systematic greening needed.",
+    "mixed_zone": "Mixed land use with partial shade. Targeted tree planting + green roofs improve comfort.",
 }
 
 
@@ -214,8 +214,10 @@ def _risk(temp_f):
 # Main: compute heat surface
 # ---------------------------------------------------------------------------
 
+
 def compute_surface(
-    lat, lng,
+    lat,
+    lng,
     radius_m=100,
     resolution=30,
     hour=None,
@@ -309,7 +311,7 @@ def compute_surface(
             wave3 = math.sin((frac_i + frac_j) * 6.283 * 0.8) * 1.5
 
             # Urban heat island effect: center of grid gets hotter
-            dist_from_center = math.sqrt((frac_i - 0.5)**2 + (frac_j - 0.5)**2) * 2
+            dist_from_center = math.sqrt((frac_i - 0.5) ** 2 + (frac_j - 0.5) ** 2) * 2
             uhi_effect = -dist_from_center * 3.0  # center is up to 3F hotter
 
             temp_f = reading.temp_f + wave1 + wave2 + wave3 + uhi_effect + hour_offset + month_offset
@@ -326,14 +328,16 @@ def compute_surface(
             max_temp = max(max_temp, temp_f)
             total_temp += temp_f
 
-            all_cells.append({
-                "lat": round(rlat, 6),
-                "lng": round(rlng, 6),
-                "temp_f": temp_f,
-                "risk": risk,
-                "land_kind": land["kind"],
-                "land_label": land["label"],
-            })
+            all_cells.append(
+                {
+                    "lat": round(rlat, 6),
+                    "lng": round(rlng, 6),
+                    "temp_f": temp_f,
+                    "risk": risk,
+                    "land_kind": land["kind"],
+                    "land_label": land["label"],
+                }
+            )
 
         grid_temp.append(row_temp)
         grid_risk.append(row_risk)
@@ -369,11 +373,13 @@ def compute_surface(
         for pi, pj, pv in cluster:
             clat = lat_min + (pi / rows) * (lat_max - lat_min)
             clng = lng_min + (pj / cols) * (lng_max - lng_min)
-            cells_out.append({
-                "lat": round(clat, 6),
-                "lng": round(clng, 6),
-                "temp_f": round(pv, 1),
-            })
+            cells_out.append(
+                {
+                    "lat": round(clat, 6),
+                    "lng": round(clng, 6),
+                    "temp_f": round(pv, 1),
+                }
+            )
 
         return {
             "kind": "hotspot" if is_hot else "coolspot",
@@ -397,28 +403,28 @@ def compute_surface(
     if hour is None and month is None:
         diurnal = []
         for h in [0, 6, 12, 18]:
-            s = compute_surface(lat, lng, radius_m=radius_m,
-                                resolution=max(10, resolution // 2),
-                                hour=h, month=None)
-            diurnal.append({
-                "hour": h,
-                "surface_avg_f": s["surface_avg_f"],
-                "surface_min_f": s["surface_min_f"],
-                "surface_max_f": s["surface_max_f"],
-                "hotspot_count": len(s["hotspots"]),
-                "coolspot_count": len(s["coolspots"]),
-            })
+            s = compute_surface(lat, lng, radius_m=radius_m, resolution=max(10, resolution // 2), hour=h, month=None)
+            diurnal.append(
+                {
+                    "hour": h,
+                    "surface_avg_f": s["surface_avg_f"],
+                    "surface_min_f": s["surface_min_f"],
+                    "surface_max_f": s["surface_max_f"],
+                    "hotspot_count": len(s["hotspots"]),
+                    "coolspot_count": len(s["coolspots"]),
+                }
+            )
         seasonal = []
         for m in [1, 4, 7, 10]:
-            s = compute_surface(lat, lng, radius_m=radius_m,
-                                resolution=max(10, resolution // 2),
-                                hour=14, month=m)
-            seasonal.append({
-                "month": m,
-                "surface_avg_f": s["surface_avg_f"],
-                "surface_min_f": s["surface_min_f"],
-                "surface_max_f": s["surface_max_f"],
-            })
+            s = compute_surface(lat, lng, radius_m=radius_m, resolution=max(10, resolution // 2), hour=14, month=m)
+            seasonal.append(
+                {
+                    "month": m,
+                    "surface_avg_f": s["surface_avg_f"],
+                    "surface_min_f": s["surface_min_f"],
+                    "surface_max_f": s["surface_max_f"],
+                }
+            )
         temporal = {
             "diurnal_sampling": diurnal,
             "seasonal_sampling": seasonal,

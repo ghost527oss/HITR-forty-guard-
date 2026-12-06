@@ -74,8 +74,7 @@ def c_to_f(celsius: float) -> float:
     return celsius * 9.0 / 5.0 + 32.0
 
 
-def cache_key(west: float, south: float, east: float, north: float,
-              granularity: int, date: str) -> str:
+def cache_key(west: float, south: float, east: float, north: float, granularity: int, date: str) -> str:
     """Quantised so a 1 px pan does not produce a new cache miss."""
     q = KEY_QUANTUM
     return (
@@ -88,8 +87,7 @@ def cache_key(west: float, south: float, east: float, north: float,
 class HeatmapService:
     """Submits heatmap tasks, polls them statelessly, caches by area."""
 
-    def __init__(self, client: FortyGuardClient | None = None,
-                 ttl_s: float = CACHE_TTL_S):
+    def __init__(self, client: FortyGuardClient | None = None, ttl_s: float = CACHE_TTL_S):
         self._client = client
         self._ttl = ttl_s
         # cache_key -> (expiry_epoch, activity_id). Best-effort only.
@@ -114,8 +112,9 @@ class HeatmapService:
 
     # ── Submit ───────────────────────────────────────────────────────────────
 
-    def submit(self, west: float, south: float, east: float, north: float,
-               date: str, granularity: int = 80, **kwargs) -> str:
+    def submit(
+        self, west: float, south: float, east: float, north: float, date: str, granularity: int = 80, **kwargs
+    ) -> str:
         """Start a heatmap task for an area. Returns the activity_id.
 
         Cached by (bbox, granularity, date) so panning back to a viewed area
@@ -182,8 +181,7 @@ class HeatmapService:
                 "count": 0,
                 "points": [],
                 "stats": {},
-                "error": ("FortyGuard reported this task as Failed. "
-                          "Failed tasks are not billed."),
+                "error": ("FortyGuard reported this task as Failed. Failed tasks are not billed."),
             }
 
         return {
@@ -200,7 +198,7 @@ class HeatmapService:
     def to_points(parsed: HeatmapResult) -> list[dict[str, Any]]:
         """Real GeoJSON tiles -> the same dict shape /api/heat/grid returns,
         so the frontend needs no new wire format.
-        
+
         FIXED: Filters out absurd temps like 4586°F that come from parsing
         id/area as temperature. Valid range: -50 to 60°C (-58 to 140°F).
         """
@@ -218,15 +216,17 @@ class HeatmapService:
             if not (50 <= temp_f <= 140):
                 continue
             risk, color = heat_provider.risk_for(temp_f)
-            points.append({
-                "lat": tile["lat"],
-                "lng": tile["lng"],
-                "temp_f": temp_f,
-                "temp_c": round(value, 1),
-                "risk": risk,
-                "color": color,
-                "source": "fortyguard",
-            })
+            points.append(
+                {
+                    "lat": tile["lat"],
+                    "lng": tile["lng"],
+                    "temp_f": temp_f,
+                    "temp_c": round(value, 1),
+                    "risk": risk,
+                    "color": color,
+                    "source": "fortyguard",
+                }
+            )
         return points
 
     @staticmethod
@@ -240,8 +240,9 @@ class HeatmapService:
 
     # ── Self-check ───────────────────────────────────────────────────────────
 
-    def selfcheck(self, live: bool = False, lat: float = 37.7749,
-                  lng: float = -122.4194, date: str | None = None) -> dict[str, Any]:
+    def selfcheck(
+        self, live: bool = False, lat: float = 37.7749, lng: float = -122.4194, date: str | None = None
+    ) -> dict[str, Any]:
         """Report configuration and, optionally, liveness — never the key.
 
         `live=True` submits one real task and therefore costs one credit. It
@@ -270,16 +271,22 @@ class HeatmapService:
         delta = 0.004  # ~440 m — comfortably inside every plan's area cap
         try:
             activity_id = self.submit(
-                lng - delta, lat - delta, lng + delta, lat + delta,
-                day, granularity=100,
+                lng - delta,
+                lat - delta,
+                lng + delta,
+                lat + delta,
+                day,
+                granularity=100,
             )
             info["live_check"] = {
                 "submitted": True,
                 "activity_id": activity_id,
                 "poll_url": f"/api/heat/job/{activity_id}",
-                "note": ("Poll that URL until status is 'ready'. The response "
-                         "then includes tile_property_keys — the field names "
-                         "FortyGuard actually uses inside each map tile."),
+                "note": (
+                    "Poll that URL until status is 'ready'. The response "
+                    "then includes tile_property_keys — the field names "
+                    "FortyGuard actually uses inside each map tile."
+                ),
             }
         except FortyGuardError as exc:
             info["live_check"] = {"submitted": False, "error": str(exc)}

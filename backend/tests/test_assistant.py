@@ -7,11 +7,10 @@ AttributeError and returned HTTP 500.
 """
 
 import pytest
-
 from app.services import assistant, knowledge
 
-
 # ── The regression ───────────────────────────────────────────────────────────
+
 
 def test_get_emergency_contacts_exists():
     """The function must exist as a module attribute, not as dead code."""
@@ -54,6 +53,7 @@ def test_emergency_contacts_city_filter_keeps_national_numbers():
 
 # ── Intent routing ───────────────────────────────────────────────────────────
 
+
 @pytest.mark.parametrize(
     "question,intent",
     [
@@ -73,6 +73,7 @@ def test_intent_routing(client, question, intent):
 
 # ── Honesty on a miss ────────────────────────────────────────────────────────
 
+
 def test_first_aid_miss_is_honest_not_heat_stroke():
     """Audit #11: a miss must not silently return heat-stroke guidance."""
     hits = knowledge.get_health_condition("sprained wrist")
@@ -91,6 +92,7 @@ def test_first_aid_miss_is_honest_not_heat_stroke():
 
 def test_knowledge_seed_is_not_empty():
     from app.data import seed
+
     assert seed.HEALTH_CONDITIONS
     assert seed.EMERGENCY_CONTACTS
     assert seed.ENCYCLOPEDIA

@@ -7,7 +7,6 @@ Single-URL deployment ready (Render / Railway / Fly):
 This lets ONE service host both frontend + backend on one URL (judges love single URL).
 """
 
-import os
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -37,6 +36,7 @@ app.include_router(planner.router)
 app.include_router(ai.router)
 app.include_router(cities.router)
 
+
 # --- API health (always works) ---
 @app.get("/api/health")
 def health():
@@ -64,12 +64,22 @@ if PUBLIC_DIR.exists():
         index = PUBLIC_DIR / "index.html"
         if index.exists():
             return FileResponse(str(index))
-        return {"app": settings.app_name, "version": "0.8.0", "env": settings.app_env, "note": "frontend not built yet - run: cd frontend && npm install && npm run build"}
+        return {
+            "app": settings.app_name,
+            "version": "0.8.0",
+            "env": settings.app_env,
+            "note": "frontend not built yet - run: cd frontend && npm install && npm run build",
+        }
 
     @app.get("/{full_path:path}")
     def serve_spa(full_path: str):
         # Don't intercept API or docs
-        if full_path.startswith("api/") or full_path.startswith("docs") or full_path.startswith("openapi.json") or full_path.startswith("redoc"):
+        if (
+            full_path.startswith("api/")
+            or full_path.startswith("docs")
+            or full_path.startswith("openapi.json")
+            or full_path.startswith("redoc")
+        ):
             # Let FastAPI return 404 for unknown API routes
             return {"error": "API route not found", "path": full_path}
         # Try to serve exact file if exists (e.g. vite.svg, etc)
@@ -82,6 +92,12 @@ if PUBLIC_DIR.exists():
             return FileResponse(str(index))
         return {"app": settings.app_name, "error": "frontend not built"}
 else:
+
     @app.get("/")
     def root_fallback():
-        return {"app": settings.app_name, "version": "0.8.0", "env": settings.app_env, "frontend": "not built - public/ missing"}
+        return {
+            "app": settings.app_name,
+            "version": "0.8.0",
+            "env": settings.app_env,
+            "frontend": "not built - public/ missing",
+        }

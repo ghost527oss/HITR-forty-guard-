@@ -1,0 +1,21 @@
+[project]
+name = "hitr"
+version = "0.8.0"
+description = "HITR: Heat Intelligence & Territorial Resilience"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["frontend", "db"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true
+files = ["backend/app", "api"]

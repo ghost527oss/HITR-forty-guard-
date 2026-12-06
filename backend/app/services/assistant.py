@@ -9,31 +9,92 @@ reply. This works with zero API keys and is honest and safe.
 When a Gemini key is later added, this same intent + tool interface can drive
 function-calling without changing the knowledge layer.
 """
+
 from __future__ import annotations
 
 from . import knowledge
 
 # Intent -> (keywords, handler, label)
 _INTENTS = [
-    ("emergency", ["emergency", "911", "help now", "call", "ambulance", "hospital", "helpline"],
-     "emergency", "Emergency & helplines"),
-    ("first_aid", ["first aid", "heat stroke", "heatstroke", "stroke", "exhaustion", "cramp",
-                   "dehydration", "sunburn", "burn", "symptom", "what to do"],
-     "first_aid", "First aid"),
-    ("buildings", ["build", "house", "home", "roof", "design", "cool home", "courtyard", "insulat",
-                   "ventilat", "architecture", "retrofit"],
-     "buildings", "Building designs"),
-    ("plan", ["plan", "intervention", "what should i do", "improve", "cooler", "change level"],
-     "plan", "Planning"),
-    ("encyclopedia", ["what is", "explain", "how", "why", "heat wave", "heat island", "shelter",
-                      "windbreak", "crop", "hydration", "canopy", "green roof", "cool roof", "learn"],
-     "encyclopedia", "Knowledge"),
+    (
+        "emergency",
+        ["emergency", "911", "help now", "call", "ambulance", "hospital", "helpline"],
+        "emergency",
+        "Emergency & helplines",
+    ),
+    (
+        "first_aid",
+        [
+            "first aid",
+            "heat stroke",
+            "heatstroke",
+            "stroke",
+            "exhaustion",
+            "cramp",
+            "dehydration",
+            "sunburn",
+            "burn",
+            "symptom",
+            "what to do",
+        ],
+        "first_aid",
+        "First aid",
+    ),
+    (
+        "buildings",
+        [
+            "build",
+            "house",
+            "home",
+            "roof",
+            "design",
+            "cool home",
+            "courtyard",
+            "insulat",
+            "ventilat",
+            "architecture",
+            "retrofit",
+        ],
+        "buildings",
+        "Building designs",
+    ),
+    ("plan", ["plan", "intervention", "what should i do", "improve", "cooler", "change level"], "plan", "Planning"),
+    (
+        "encyclopedia",
+        [
+            "what is",
+            "explain",
+            "how",
+            "why",
+            "heat wave",
+            "heat island",
+            "shelter",
+            "windbreak",
+            "crop",
+            "hydration",
+            "canopy",
+            "green roof",
+            "cool roof",
+            "learn",
+        ],
+        "encyclopedia",
+        "Knowledge",
+    ),
 ]
 
 
 _DEFINITION_PREFIXES = (
-    "what is", "what's", "what are", "what does", "what do", "explain",
-    "describe", "how does", "tell me about", "define", "how does a",
+    "what is",
+    "what's",
+    "what are",
+    "what does",
+    "what do",
+    "explain",
+    "describe",
+    "how does",
+    "tell me about",
+    "define",
+    "how does a",
 )
 
 
@@ -82,7 +143,7 @@ def _reply_first_aid(text: str) -> dict:
     if not hits:
         return {
             "answer": (
-                f"I don't have first-aid guidance for \"{text}\" in our knowledge base. "
+                f'I don\'t have first-aid guidance for "{text}" in our knowledge base. '
                 "If this is a real emergency, call 911 immediately.\n\n"
                 "For heat-illness questions, try:\n"
                 "  • 'What should I do for heat stroke?'\n"
@@ -94,14 +155,11 @@ def _reply_first_aid(text: str) -> dict:
         }
     cond = hits[0]
     symptoms = "; ".join(cond["symptoms"])
-    steps = "\n".join(f"  {i+1}. {s}" for i, s in enumerate(cond["first_aid_steps"]))
+    steps = "\n".join(f"  {i + 1}. {s}" for i, s in enumerate(cond["first_aid_steps"]))
     sev_note = ""
     if cond["severity"] == "emergency":
         sev_note = "This is an EMERGENCY — call 911 and act fast."
-    answer = (
-        f"{sev_note}\n\n{cond['name']}: {cond['plain_language']}\n\n"
-        f"Symptoms: {symptoms}\n\nFirst aid:\n{steps}"
-    )
+    answer = f"{sev_note}\n\n{cond['name']}: {cond['plain_language']}\n\nSymptoms: {symptoms}\n\nFirst aid:\n{steps}"
     return {"answer": answer, "source": f"knowledge/health/{cond['slug']}", "data": [cond]}
 
 

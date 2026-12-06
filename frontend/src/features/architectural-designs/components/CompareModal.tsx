@@ -13,11 +13,6 @@ import {
   ThermometerSnowflake,
   Wrench,
   DollarSign,
-  Layers,
-  ShieldCheck,
-  CheckCircle2,
-  AlertTriangle,
-  Package,
   Trash2,
 } from 'lucide-react';
 

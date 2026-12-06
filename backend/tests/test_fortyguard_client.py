@@ -73,11 +73,10 @@ from typing import Any
 
 import httpx
 import pytest
-
 from app.services import fortyguard_client as fg
 
-
 # ── Fake transport ───────────────────────────────────────────────────────────
+
 
 class FakeResponse:
     def __init__(self, status_code: int, payload: Any = None, text: str = ""):
@@ -128,6 +127,7 @@ def submitted(activity_id="abc-123") -> FakeResponse:
 
 # ── Construction & config ────────────────────────────────────────────────────
 
+
 def test_construction_without_api_key_raises_a_clear_config_error():
     with pytest.raises(fg.FortyGuardConfigError, match="FORTYGUARD_API_KEY"):
         fg.FortyGuardClient(api_key="")
@@ -139,6 +139,7 @@ def test_construction_with_api_key_succeeds():
 
 
 # ── R1: the auth header ──────────────────────────────────────────────────────
+
 
 def test_auth_header_uses_api_key_not_bearer():
     client, transport = make_client([submitted()])
@@ -155,6 +156,7 @@ def test_submit_heatmap_posts_to_the_v1_heatmap_path():
 
 
 # ── Request shape ────────────────────────────────────────────────────────────
+
 
 def test_submit_heatmap_returns_the_activity_id():
     client, _ = make_client([submitted("f52d2453")])
@@ -190,6 +192,7 @@ def test_missing_activity_id_in_response_raises_server_error():
 
 # ── Geometry helpers ─────────────────────────────────────────────────────────
 
+
 def test_bbox_polygon_produces_a_closed_ring():
     ring = fg.bbox_polygon(-122.42, 37.77, -122.41, 37.78)["features"][0]["geometry"]["coordinates"][0]
     assert ring[0] == ring[-1], "docs require a closed Polygon or the API returns 400"
@@ -202,6 +205,7 @@ def test_polygon_area_of_a_roughly_1km_box_is_about_one_square_km():
 
 
 # ── Validation: invalid (these are 400s, and are NOT billed) ──────────────────
+
 
 def test_invalid_granularity_is_rejected_before_any_http_call():
     client, transport = make_client([])
@@ -271,6 +275,7 @@ def test_invalid_analytic_type_is_rejected():
 
 # ── Boundary ─────────────────────────────────────────────────────────────────
 
+
 @pytest.mark.parametrize("granularity", [60, 80, 100])
 def test_all_documented_granularities_are_accepted(granularity):
     client, transport = make_client([submitted()])
@@ -285,6 +290,7 @@ def test_the_earliest_permitted_date_is_accepted():
 
 
 # ── HTTP error mapping ───────────────────────────────────────────────────────
+
 
 def test_401_raises_auth_error():
     client, _ = make_client([FakeResponse(401, text="unauthorized")])
@@ -331,11 +337,14 @@ def test_non_json_response_raises_transport_error():
 
 # ── Polling ──────────────────────────────────────────────────────────────────
 
+
 def test_wait_for_result_returns_the_result_payload():
-    client, _ = make_client([
-        ok({"activity_id": "abc", "status": "Processing"}),
-        ok({"activity_id": "abc", "status": "Completed", "result": {"map_data": {}, "stats_data": {}}}),
-    ])
+    client, _ = make_client(
+        [
+            ok({"activity_id": "abc", "status": "Processing"}),
+            ok({"activity_id": "abc", "status": "Completed", "result": {"map_data": {}, "stats_data": {}}}),
+        ]
+    )
     assert client.wait_for_result("abc", sleep=lambda _: None) == {"map_data": {}, "stats_data": {}}
 
 
@@ -349,10 +358,12 @@ def test_polling_hits_the_status_path_with_the_activity_id():
 # R2
 def test_a_404_from_status_is_treated_as_processing_not_an_error():
     """Docs: an activity can be briefly 404 immediately after submission."""
-    client, _ = make_client([
-        FakeResponse(404, text="not found"),
-        ok({"activity_id": "abc", "status": "Completed", "result": {"ok": True}}),
-    ])
+    client, _ = make_client(
+        [
+            FakeResponse(404, text="not found"),
+            ok({"activity_id": "abc", "status": "Completed", "result": {"ok": True}}),
+        ]
+    )
     assert client.wait_for_result("abc", sleep=lambda _: None) == {"ok": True}
 
 
@@ -380,6 +391,7 @@ def test_completed_without_a_result_payload_raises_server_error():
 
 # ── Heatmap parsing ──────────────────────────────────────────────────────────
 
+
 def _tile(value=None, **props):
     properties = dict(props)
     if value is not None or "temperature" not in properties:
@@ -389,23 +401,35 @@ def _tile(value=None, **props):
         "properties": properties,
         "geometry": {
             "type": "Polygon",
-            "coordinates": [[
-                [-122.42, 37.77], [-122.41, 37.77],
-                [-122.41, 37.78], [-122.42, 37.78],
-                [-122.42, 37.77],
-            ]],
+            "coordinates": [
+                [
+                    [-122.42, 37.77],
+                    [-122.41, 37.77],
+                    [-122.41, 37.78],
+                    [-122.42, 37.78],
+                    [-122.42, 37.77],
+                ]
+            ],
         },
     }
 
 
 def test_heatmap_parses_each_tile_into_a_centroid_and_a_value():
-    client, _ = make_client([
-        submitted("abc"),
-        ok({"activity_id": "abc", "status": "Completed", "result": {
-            "map_data": {"type": "FeatureCollection", "features": [_tile(31.5)]},
-            "stats_data": {},
-        }}),
-    ])
+    client, _ = make_client(
+        [
+            submitted("abc"),
+            ok(
+                {
+                    "activity_id": "abc",
+                    "status": "Completed",
+                    "result": {
+                        "map_data": {"type": "FeatureCollection", "features": [_tile(31.5)]},
+                        "stats_data": {},
+                    },
+                }
+            ),
+        ]
+    )
     result = client.heatmap(square(), "2026-08-28", sleep=lambda _: None)
     assert len(result) == 1
     assert result.tiles[0]["lat"] == pytest.approx(37.775)
@@ -426,16 +450,21 @@ def test_exceedance_heatmaps_are_hours_not_degrees():
 def test_empty_map_data_yields_no_tiles_rather_than_crashing():
     result = fg.HeatmapResult.from_payload(
         {"map_data": {"type": "FeatureCollection", "features": []}},
-        activity_id="a", analytic_type="tcm",
+        activity_id="a",
+        analytic_type="tcm",
     )
     assert len(result) == 0
 
 
 def test_temperature_stats_are_read_from_stats_data():
     result = fg.HeatmapResult.from_payload(
-        {"stats_data": {"Temperature_stats": {
-            "Minimum": 22.5, "Maximum": 41.0, "Mean": 31.2, "Standard_deviation": 3.4}}},
-        activity_id="a", analytic_type="tcm",
+        {
+            "stats_data": {
+                "Temperature_stats": {"Minimum": 22.5, "Maximum": 41.0, "Mean": 31.2, "Standard_deviation": 3.4}
+            }
+        },
+        activity_id="a",
+        analytic_type="tcm",
     )
     stats = result.temperature_stats_c()
     assert (stats["min"], stats["max"], stats["mean"], stats["std_dev"]) == (22.5, 41.0, 31.2, 3.4)
@@ -444,7 +473,8 @@ def test_temperature_stats_are_read_from_stats_data():
 def test_temperature_stats_fall_back_to_tiles_when_stats_data_is_absent():
     result = fg.HeatmapResult.from_payload(
         {"map_data": {"features": [_tile(20.0), _tile(30.0)]}},
-        activity_id="a", analytic_type="tcm",
+        activity_id="a",
+        analytic_type="tcm",
     )
     stats = result.temperature_stats_c()
     assert stats["min"] == 20.0 and stats["max"] == 30.0 and stats["mean"] == 25.0
@@ -457,7 +487,8 @@ def test_a_null_temperature_stays_none_and_is_never_coerced_to_zero():
     assert fg._clean_number(None) is None
     result = fg.HeatmapResult.from_payload(
         {"map_data": {"features": [_tile(value=None)]}},
-        activity_id="a", analytic_type="tcm",
+        activity_id="a",
+        analytic_type="tcm",
     )
     assert result.tiles[0]["value"] is None
     assert result.tiles[0]["value"] != 0
@@ -478,12 +509,15 @@ def test_unknown_temperature_property_key_falls_back_to_the_first_numeric_one():
     extractor must not hard-fail on an unexpected key."""
     feature = {"properties": {"thermal_reading_c": 28.25}, "geometry": _tile()["geometry"]}
     result = fg.HeatmapResult.from_payload(
-        {"map_data": {"features": [feature]}}, activity_id="a", analytic_type="tcm",
+        {"map_data": {"features": [feature]}},
+        activity_id="a",
+        analytic_type="tcm",
     )
     assert result.tiles[0]["value"] == pytest.approx(28.25)
 
 
 # ── Environmental Parameters ─────────────────────────────────────────────────
+
 
 def test_env_params_posts_to_the_env_params_path():
     client, transport = make_client([submitted()])
@@ -505,17 +539,16 @@ def test_env_params_omits_analysis_when_not_requested():
 
 def test_env_params_can_request_the_humidity_and_heat_index_the_planner_needs():
     client, transport = make_client([submitted()])
-    client.submit_env_params(37.77, -122.42, 31.5, "2026-08-28",
-                             analysis=["relative_humidity_percent", "heat_index_celsius"])
-    assert transport.calls[0]["json"]["analysis"] == [
-        "relative_humidity_percent", "heat_index_celsius"]
+    client.submit_env_params(
+        37.77, -122.42, 31.5, "2026-08-28", analysis=["relative_humidity_percent", "heat_index_celsius"]
+    )
+    assert transport.calls[0]["json"]["analysis"] == ["relative_humidity_percent", "heat_index_celsius"]
 
 
 def test_env_params_rejects_more_than_three_parameters_on_the_basic_plan():
     client, _ = make_client([], plan="basic")
     with pytest.raises(fg.FortyGuardPlanError, match="at most 3"):
-        client.submit_env_params(37.77, -122.42, 31.5, "2026-08-28",
-                                 analysis=["a", "b", "c", "d"])
+        client.submit_env_params(37.77, -122.42, 31.5, "2026-08-28", analysis=["a", "b", "c", "d"])
 
 
 def test_env_params_allows_more_than_three_parameters_on_premium():
@@ -531,20 +564,30 @@ def test_env_params_rejects_out_of_range_coordinates():
 
 
 def test_env_params_locations_are_parsed_with_null_safe_numbers():
-    payload = {"result": {"locations": [{
-        "lat": 37.77, "lon": -122.42, "elevation": 12.0, "temperature": 31.5,
-        "parameters": {
-            "relative_humidity_percent": [None],   # upstream unavailable
-            "heat_index_celsius": [35.2],
-            "apparent_temperature_celsius": [33.1],
-        },
-    }]}}
+    payload = {
+        "result": {
+            "locations": [
+                {
+                    "lat": 37.77,
+                    "lon": -122.42,
+                    "elevation": 12.0,
+                    "temperature": 31.5,
+                    "parameters": {
+                        "relative_humidity_percent": [None],  # upstream unavailable
+                        "heat_index_celsius": [35.2],
+                        "apparent_temperature_celsius": [33.1],
+                    },
+                }
+            ]
+        }
+    }
     params = payload["result"]["locations"][0]["parameters"]
     assert fg._clean_number(params["relative_humidity_percent"][0]) is None
     assert fg._clean_number(params["heat_index_celsius"][0]) == 35.2
 
 
 # ── Heat Intelligence ────────────────────────────────────────────────────────
+
 
 def test_heat_intelligence_is_refused_on_the_basic_plan():
     client, _ = make_client([], plan="basic")
@@ -562,6 +605,7 @@ def test_heat_intelligence_sends_temperature_in_fahrenheit():
 
 
 # ── R7: the safety property that protects the credit balance ──────────────────
+
 
 def test_the_real_client_does_not_expose_a_synchronous_get_temperature():
     """The map view calls the provider 576 times per load and the Design Studio

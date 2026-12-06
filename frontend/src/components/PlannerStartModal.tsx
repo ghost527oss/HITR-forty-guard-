@@ -176,7 +176,6 @@ export default function PlannerStartModal(props: PlannerStartModalProps) {
       map.remove();
       mapRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, spot]);
 
   // Scope (or spot) changed → re-fit the map to the new square.

@@ -1,7 +1,8 @@
 """City data pipeline endpoints (Point 12: Multi-city + California focus)."""
+
 from fastapi import APIRouter, Query
 
-from ..services.cities import search_cities, get_city, get_regions, project_temperature
+from ..services.cities import get_regions, project_temperature, search_cities
 
 router = APIRouter(prefix="/api/cities", tags=["cities"])
 
@@ -25,11 +26,12 @@ def climate_project(
     scenario: str = Query("mild_warming"),
 ):
     """Point 16: Project temperature under a climate scenario.
-    
+
     scenarios: current, mild_warming, moderate_warming, extreme_warming
     """
-    from ..services.heat_provider import build_provider
     from ..config import settings
+    from ..services.heat_provider import build_provider
+
     provider = build_provider(use_mock=settings.use_mock_heat)
     current = provider.get_temperature(lat, lng)
     return project_temperature(current.temp_f, scenario)

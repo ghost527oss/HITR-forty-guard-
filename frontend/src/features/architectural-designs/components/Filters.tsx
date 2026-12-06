@@ -9,11 +9,9 @@ import { FilterState } from '../types';
 import { CATEGORIES } from '../data/categories';
 import {
   Search,
-  Filter,
   RotateCcw,
   SlidersHorizontal,
   ChevronDown,
-  Sparkles,
 } from 'lucide-react';
 
 interface FiltersProps {
@@ -32,7 +30,7 @@ export const Filters: React.FC<FiltersProps> = ({
   const [showAdvanced, setShowAdvanced] = React.useState(false);
 
   const costOptions = ['All Costs', 'Free', 'Cheap', 'Moderate', 'Expensive', 'Very Expensive'];
-  const effortOptions = ['All Efforts', 'Low', 'Medium', 'High', 'Extremely High'];
+  const _effortOptions = ['All Efforts', 'Low', 'Medium', 'High', 'Extremely High'];
   const difficultyOptions = ['All Difficulties', 'Easy', 'Moderate', 'Difficult', 'Extremely Difficult'];
   const natureOptions = ['All Types', 'Natural', 'Artificial / Mechanical', 'Hybrid'];
   const zoneOptions = [

@@ -19,17 +19,7 @@ import { CompareModal } from './components/CompareModal';
 import { AiAdvisorView } from './components/AiAdvisorView';
 import { SavedProjectsDrawer } from './components/SavedProjectsDrawer';
 import {
-  Layers,
   ThermometerSnowflake,
-  Compass,
-  Sparkles,
-  Flame,
-  Wind,
-  Droplets,
-  DollarSign,
-  ShieldCheck,
-  ArrowRight,
-  TrendingDown,
 } from 'lucide-react';
 
 export default function ArchitecturalDesigns() {

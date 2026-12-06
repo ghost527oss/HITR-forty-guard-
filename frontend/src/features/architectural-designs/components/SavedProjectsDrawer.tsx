@@ -10,14 +10,8 @@ import { CoolingDesign } from '../types';
 import {
   X,
   Bookmark,
-  ThermometerSnowflake,
-  DollarSign,
   Trash2,
-  ArrowRight,
-  Printer,
   Download,
-  Share2,
-  CheckCircle2,
 } from 'lucide-react';
 
 interface SavedProjectsDrawerProps {

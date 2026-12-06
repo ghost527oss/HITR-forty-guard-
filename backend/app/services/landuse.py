@@ -8,6 +8,7 @@ farmland, or open ground — and how hot is it?* We combine:
 
 The result feeds the planner (Layer 3) and the assistant (Layer 4).
 """
+
 from __future__ import annotations
 
 import math
